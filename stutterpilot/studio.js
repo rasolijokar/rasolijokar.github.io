@@ -143,7 +143,7 @@ function download(json){
  let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:json?'application/json':'text/plain'}));a.download='StutterPilot.'+(json?'json':'txt');a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);$('save').close()
 }
 $('asText').onclick=()=>download(false);$('asJson').onclick=()=>download(true);
-const repo='https://github.com/rasolijokar/rasolijokar.github.io/tree/main/stutterpilot/source',number=x=>x.toFixed(3),scoreCI=x=>number(x[0])+' ['+number(x[1])+', '+number(x[2])+']';
+const repo='https://github.com/rasolijokar/StutterPilot',number=x=>x.toFixed(3),scoreCI=x=>number(x[0])+' ['+number(x[1])+', '+number(x[2])+']';
 function table(t,r){return '<div class="scroll"><table><thead><tr>'+t.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+r.map(row=>'<tr>'+row.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'}
 function tabs(id,labels){return '<div class="tabs" id="'+id+'">'+labels.map((x,i)=>'<button aria-pressed="'+(i===0)+'">'+x+'</button>').join('')+'</div>'}
 function switcher(id,fun){let bs=[...$(id).children];bs.forEach((b,i)=>b.onclick=()=>{bs.forEach(x=>x.setAttribute('aria-pressed',x===b));fun(i)});fun(0)}
@@ -183,8 +183,8 @@ $('files').innerHTML=panel('Open the study',[
  ['Secondary guest agreement','Scatter and Bland–Altman plots for the thresholded clip rates.','Figure_1_Agreement.png','PNG'],
  ['Figure 2 · Whisper audit','Deletion and pattern absence with episode-level uncertainty.','Figure_2_Whisper.png','PNG'],
  ['GitHub repository','Analysis plan, methods, reproducible code and documentation.',repo,'GitHub'],
- ['Model card','Training, evaluation, known errors and intended use.',repo.replace('/tree/','/blob/')+'/MODEL_CARD.md','Read'],
- ['Run locally','Instructions for the complete research pipeline.',repo.replace('/tree/','/blob/')+'/README.md','README']
+ ['Model card','Training, evaluation, known errors and intended use.',repo+'/blob/main'+'/MODEL_CARD.md','Read'],
+ ['Run locally','Instructions for the complete research pipeline.',repo+'/blob/main'+'/README.md','README']
  ].map(([a,b,c,d])=>'<div class="asset"><div><h3>'+a+'</h3><p>'+b+'</p></div><a class="filelink" href="'+c+'" '+(d==='MP4'||d==='ZIP'||d==='SHA-256'?'download':'target="_blank" rel="noopener"')+'>'+d+(['GitHub','Read','README'].includes(d)?icon('code'):icon('down'))+'</a></div>').join(''))+
  panel('Sources and privacy','<p><a href="https://github.com/apple/ml-stuttering-events-dataset">SEP-28k</a> · <a href="https://github.com/th-nuernberg/ml-stuttering-events-dataset-extended">SEP-28k-E</a> · <a href="https://github.com/aimpowered/stuttered-speech-benchmark">AImpower</a> · <a href="https://huggingface.co/microsoft/wavlm-base-plus">WavLM Base+</a> · <a href="https://huggingface.co/openai/whisper-base">Whisper Base</a> · <a href="https://huggingface.co/openai/whisper-small">Whisper Small</a></p><p>The sample is generated with Flite (SLT) to demonstrate the controls. Research results come from English podcast clips. The lab uses the V3 detector and the StutterPilot ASR pilot, adapted from Whisper Base. The unmodified baseline is shown for comparison. Public model weights are requested from Hugging Face for your own audio. Your recording and transcript stay in this tab. Reloading clears your review. Downloaded exports remain on your device.</p><p class="meta">Web runtime: <a href="ONNX-LICENSE.txt">ONNX Runtime Web</a> · Typeface: <a href="FONT-LICENSE.txt">Plus Jakarta Sans</a></p>');
 fetch('StutterPilot_results.json').then(r=>r.json()).then(research).catch(()=>{$('auditContent').textContent=$('resultContent').textContent='Results could not load. Reload the page or download the results file.'});
@@ -199,7 +199,7 @@ async function transcriptionStudy(){
     '<p>We trained a small decoder adapter on 555 literal English transcripts and selected the training epoch on 23 development clips. Both systems then transcribed the same 64 clips from 28 other episodes. Switch views to compare the two drafts across the study.</p>'+
     tabs('asrView',['Word errors','Patterns kept','Extra patterns','Deletions'])+
     '<div id="asrPlot" aria-live="polite"></div><p class="meta">Exploratory AImpower subset. We used this collection in an earlier audit. Brackets show paired 95% intervals for the difference in percentage points, resampling episodes 10,000 times. The small target groups limit generalization.</p>'+
-    '<p><a href="#lab">Try both models</a> · <a href="comparison.json" target="_blank" rel="noopener">Full results</a> · <a href="'+repo+'/verbatim" target="_blank" rel="noopener">Methods &amp; weights</a></p>');
+    '<p><a href="#lab">Try both models</a> · <a href="comparison.json" target="_blank" rel="noopener">Full results</a> · <a href="'+repo+'/tree/main/verbatim" target="_blank" rel="noopener">Methods &amp; weights</a></p>');
   let pct=x=>(100*x).toFixed(1)+'%',pt=x=>(x>0?'+':'')+(100*x).toFixed(1).replace('-','−');
   let group=(key,title)=>{
    let a=m[key];

@@ -13,7 +13,7 @@ endobj
 3 0 obj
 <<
 /A <<
-/S /URI /Type /Action /URI (https://github.com/rasolijokar/rasolijokar.github.io/tree/main/stutterpilot/source)
+/S /URI /Type /Action /URI (https://github.com/rasolijokar/StutterPilot)
 >> /Border [ 0 0 0 ] /Rect [ 410 16 566 38 ] /Subtype /Link /Type /Annot
 >>
 endobj
@@ -40,7 +40,7 @@ endobj
 6 0 obj
 <<
 /A <<
-/S /URI /Type /Action /URI (https://github.com/rasolijokar/rasolijokar.github.io/tree/main/stutterpilot/source)
+/S /URI /Type /Action /URI (https://github.com/rasolijokar/StutterPilot)
 >> /Border [ 0 0 0 ] /Rect [ 410 16 566 38 ] /Subtype /Link /Type /Annot
 >>
 endobj
@@ -277,7 +277,7 @@ endobj
 endobj
 18 0 obj
 <<
-/Author (Amir Hossein Rasoli Jokar) /CreationDate (D:20261219210028+00'00') /Creator (anonymous) /Keywords () /ModDate (D:20261219210028+00'00') /Producer (ReportLab PDF Library - \(opensource\)) 
+/Author (Amir Hossein Rasoli Jokar) /CreationDate (D:20261219212714+00'00') /Creator (anonymous) /Keywords () /ModDate (D:20261219212714+00'00') /Producer (ReportLab PDF Library - \(opensource\)) 
   /Subject (unspecified) /Title (StutterPilot v3 | Speech events and transcription loss) /Trapped /False
 >>
 endobj
@@ -306,28 +306,28 @@ xref
 0000000061 00000 n 
 0000000118 00000 n 
 0000000225 00000 n 
-0000000437 00000 n 
-0000165529 00000 n 
-0000165805 00000 n 
-0000166017 00000 n 
-0000308788 00000 n 
-0000309064 00000 n 
-0000309824 00000 n 
-0000326324 00000 n 
-0000326552 00000 n 
-0000327278 00000 n 
-0000328045 00000 n 
-0000344992 00000 n 
-0000345223 00000 n 
-0000345899 00000 n 
-0000345969 00000 n 
-0000346293 00000 n 
-0000346359 00000 n 
-0000348515 00000 n 
+0000000398 00000 n 
+0000165490 00000 n 
+0000165766 00000 n 
+0000165939 00000 n 
+0000308710 00000 n 
+0000308986 00000 n 
+0000309746 00000 n 
+0000326246 00000 n 
+0000326474 00000 n 
+0000327200 00000 n 
+0000327967 00000 n 
+0000344914 00000 n 
+0000345145 00000 n 
+0000345821 00000 n 
+0000345891 00000 n 
+0000346215 00000 n 
+0000346281 00000 n 
+0000348437 00000 n 
 trailer
 <<
 /ID 
-[<08b81b39119da5563b3ecc3e080402ec><08b81b39119da5563b3ecc3e080402ec>]
+[<29c4decbcb3cc44036219cec10af4a0f><29c4decbcb3cc44036219cec10af4a0f>]
 % ReportLab generated PDF document -- digest (opensource)
 
 /Info 18 0 R
@@ -335,5 +335,5 @@ trailer
 /Size 22
 >>
 startxref
-350661
+350583
 %%EOF
