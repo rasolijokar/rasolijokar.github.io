@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>StutterPilot · Stuttering detection and speech variability</title><meta name="description" content="Listen to English speech, check time-coded disfluency flags and compare StutterPilot transcripts with a standard speech recognizer. An open research pilot by Amir Hossein Rasoli Jokar.">
+<link rel="canonical" href="https://rasolijokar.github.io/stutterpilot/">
+<meta property="og:title" content="StutterPilot: Stuttering detection and speech variability">
+<meta property="og:description" content="Hear what StutterPilot detects, compare transcripts and explore agreement with listeners on English podcast speech.">
+<meta property="og:type" content="website"><meta property="og:url" content="https://rasolijokar.github.io/stutterpilot/">
+<meta property="og:image" content="https://rasolijokar.github.io/stutterpilot/preview.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="StutterPilot speech analysis and the waveform of a synthetic English sample.">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://rasolijokar.github.io/stutterpilot/preview.png">
+<link rel="icon" href="logo.svg"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="lab.css"></head>
+<body><header><div class="bar"><a href="#lab" class="logo"><img src="logo.svg" alt="">StutterPilot</a>
+<nav><a href="#lab">StutterPilot Live</a><a href="#challenge">Listening challenge</a><a href="#audit">What AI Misses</a><a href="#tracker">Variability Lab</a><a href="#results">Model Validation</a><a href="#library">Downloads</a><a href="#about">About</a></nav>
+<a class="git" href="https://github.com/rasolijokar/rasolijokar.github.io/tree/main/stutterpilot/source" target="_blank" rel="noopener"><i data-i="code"></i>GitHub</a></div></header>
+<main>
+<section id="lab">
+<div class="top intro"><div><h1>StutterPilot <span>Live</span></h1>
+<p class="mission">An open research platform for stuttering detection and speech variability</p>
+<p class="byline">Developed by <strong>Amir Hossein Rasoli Jokar</strong> · Michigan State University</p>
+<button id="watch" class="watchLink"><i data-i="play"></i>Watch the 60-second demo</button>
+<p class="phoneTip">For analyzing your own audio, use a desktop browser. You can try the sample here.</p></div>
+<div class="row"><button id="sample" hidden>Load sample</button><button id="mic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-3 0h6"/></svg>Record</button><button id="pick" class="primary"><i data-i="upload"></i>Choose audio</button></div></div>
+<div class="panel player">
+<div class="row between"><div class="row"><div class="tile"><i data-i="wave"></i></div><div><h3 id="title">On the way to the station</h3><span class="meta" id="detail">Synthetic sample · English · 15 seconds</span></div></div>
+<div class="row"><button id="export" class="light"><i data-i="down"></i>Export</button></div></div>
+<div class="row between signalHead"><div class="tabs" id="views"><button aria-pressed="true">Waveform</button><button aria-pressed="false">Spectrogram</button><button aria-pressed="false">Pitch &amp; level</button></div><span id="legend"></span></div><div id="wavebox"><div id="wave" tabindex="0" aria-label="Seek through audio" role="slider" aria-valuemin="0" aria-valuemax="15" aria-valuenow="0"><canvas id="signal"></canvas><div id="needle"></div></div><div id="ticks"></div></div>
+<audio id="audio" preload="auto"></audio>
+<div class="transport"><div class="row controls"><button id="back" aria-label="Previous window"><i data-i="prev"></i></button><button class="primary" id="play" aria-label="Play"><i data-i="play"></i></button><button id="next" aria-label="Next window"><i data-i="next"></i></button><span id="clock" class="mono">00:00 / 00:15</span></div>
+<div class="row"><button id="loop" aria-pressed="false" title="Loop selected window"><i data-i="loop"></i>Loop</button><select aria-label="Playback speed" id="speed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option selected value="1">1×</option><option value="1.25">1.25×</option></select></div></div>
+<div class="status" id="status" hidden role="status"></div>
+<div id="sampleNote"><strong>What to listen for</strong> · The detector flagged “I, I” and “we could, we could” but missed both fillers (“um” and “uh”) in this synthetic clip. Synthetic voices differ from natural speech.<br><span class="meta">The sample uses saved predictions. A fresh analysis downloads about 668 MB of model weights on first use.</span></div>
+</div>
+<div class="row between tools"><div class="row"><button id="inspect" aria-expanded="false" aria-controls="sensitivity">Explore model sensitivity</button><button id="track">Add to tracker</button></div><span class="meta">English · 3 s windows · Research use only</span></div>
+<div id="sensitivity" class="panel pad" hidden>
+<div class="row between"><h2>Which sounds changed the score?</h2><select id="outcome" aria-label="Event to explain"></select></div>
+<p id="senseNote"></p><div id="blocks"></div><div class="row between"><button id="explain" class="primary">Run sensitivity check</button><span id="senseState" class="meta" role="status"></span></div>
+<p class="meta">We silence one 300 ms slice at a time, run the StutterPilot detector again, then subtract the new score from the original. Positive values mean the score fell when that slice was muted. Click a bar to hear the original slice. Artificial silence can change the whole prediction. These are sensitivity estimates, not event boundaries or causes.</p></div>
+<div class="split">
+<div class="panel"><div class="row between cardhead"><h2>Transcript</h2><div class="tabs"><button id="marked" aria-pressed="true">StutterPilot Analysis</button><button id="plain" aria-pressed="false">Standard AI Transcript</button></div></div>
+<div id="lines"></div>
+<div class="panelnote" id="lineNote"></div></div>
+<div class="panel"><div class="row between cardhead"><h2>StutterPilot flags</h2><span class="count" id="count"></span></div>
+<div id="events"></div>
+<div class="row between scorehead"><h3>Window scores</h3><span id="range" class="mono"></span></div><div id="scores"></div>
+<div class="panelnote">The vertical line marks each decision threshold. Scores are model outputs, not probabilities of a diagnosis.</div>
+</div></div>
+<div class="panel pad"><div class="row between"><h2>Hear what the transcript leaves out</h2><a href="#audit">What AI Misses ↗</a></div><div id="changes"></div><p class="meta">Highlighted words in the reference are missing from that draft’s alignment. A substitution can also cause a mismatch. Listen to the clip before deciding what was omitted.</p></div>
+<details class="panel explain"><summary>How to read the annotations</summary><div class="desc">A flag applies to a full three-second window. It cannot locate a specific word or tell you how long a block lasted. You can select any transcript row to replay it. The StutterPilot V3 detector uses a learned mix of frozen WavLM layers. Our experimental transcription model adds a trained decoder adapter to Whisper Base. Standard AI Transcript uses the same recognizer without our adapter. Both can add or drop words. The sample reference is the synthetic script. The pencil edits a separate reference, leaving both drafts intact. <a href="#audit">See the paired comparison</a>.</div><div id="guide"></div></details>
+</section>
+<section id="challenge" hidden>
+<div class="top"><div><h1>Human vs. AI</h1><p>Ten short recordings. Can you hear the same events as the original listeners?</p></div><span class="count">Practice · No answers collected</span></div>
+<div id="round" class="panel pad"></div><div id="reveal"></div>
+<details class="panel explain"><summary>How this listening exercise works</summary><p>The ten clips were selected to show a variety of agreements and misses. They are a teaching set from the 668-clip test, not a representative evaluation. For each event, a majority is at least two of three SEP votes. A mismatch may reflect a genuine difference in perception. No diagnosis is involved.</p><p>Audio is requested from the public <a href="https://github.com/aimpowered/stuttered-speech-benchmark">AImpower benchmark</a> when you press play. Labels come from <a href="https://github.com/apple/ml-stuttering-events-dataset">SEP-28k</a>. The interface hides the results until the end. Your choices stay in this tab and disappear when you reload.</p></details>
+</section>
+<section id="tracker" hidden>
+<div class="top"><div><h1>Speech Variability Lab</h1><p>Compare one speaker across days and situations. Keep each person in a separate log.</p></div><a href="#lab" class="filelink">Add a recording ↗</a></div>
+<div id="logTools" class="panel pad"><div class="row between"><div><h2 id="logTitle">Your session log</h2><p class="meta">Only summary counts, dates, context and optional self-ratings. No audio or words.</p></div><div class="row"><button id="toy">View example</button><button id="importLog">Import</button><input id="readLog" type="file" accept=".json" hidden><button id="saveLog">Export</button></div></div>
+<p id="importStatus" role="status"></p>
+<div class="row between filters"><select id="trackType" aria-label="Tracked event"></select><select id="trackContext" aria-label="Filter by situation"></select></div>
+<div id="trends"></div></div><div id="journal"></div>
+<div class="panel pad"><h2>Reading this log</h2><p>Clip rate is the percentage of scored three-second windows with the selected flag. The combined measure counts any of the four events other than interjection once per window. Short samples and differences in recording conditions can move this rate substantially.</p><p>Self-reported effort is a separate, optional 0–10 reflection. Neither series estimates severity or percent syllables stuttered. Export your log before closing or refreshing this tab.</p></div></section>
+<section id="audit" hidden><div class="top"><div><h1>What AI Misses</h1><p>Hear the difference between a literal transcript and an automatic draft.</p></div></div>
+<div id="pairedASR"></div><h2 class="subheading">Separate audit · Whisper Base and Small</h2><div id="auditContent"></div></section>
+<section id="results" hidden><div class="top"><div><h1>Model Validation</h1></div></div>
+<div class="panel pad brief">
+<div><b>Held-out test</b>668 clips from 59 episodes and 55 inferred guests</div>
+<div><b>Mean average precision</b>0.50 for StutterPilot, 0.13 for the all-positive baseline and 0.18 for MFCC</div>
+<div><b>Primary agreement</b><strong>ICC 0.65 (95% CI 0.47–0.80)</strong> across the 40 guests with at least eight clips</div>
+</div>
+<aside class="panel pad limits"><h2>Limitations</h2>
+<ul><li>The test covered English podcast speech only. Guest identities were inferred.</li>
+<li>The reference was a majority vote on each clip. No comparison with clinicians’ counts of percent syllables stuttered (%SS) has been completed.</li>
+<li>The detector does not identify silent blocks separately.</li>
+<li>In a <a href="overlap.json">selected subset of nine guests</a> with high listener rates (34 clips), the model averaged 46.2% against 76.5% for listeners. This 30.3 percentage point shortfall describes only that subset.</li></ul></aside><p class="asrjump"><a href="#audit">See the separate StutterPilot ASR evaluation on 64 clips ↗</a></p><div id="resultContent"></div><div id="replication"></div></section>
+<section id="library" hidden><div class="top"><div><h1>Research downloads</h1><p>Amir Hossein Rasoli Jokar · StutterPilot research pilot · December 2026</p></div></div><div class="panel pad cite"><h2>How to cite</h2>
+<p>Rasoli Jokar, A. H. (2026). <em>StutterPilot: Stuttering detection and speech variability</em> (version 2026.12.19) [Computer software]. <a href="https://rasolijokar.github.io/stutterpilot/">https://rasolijokar.github.io/stutterpilot/</a></p>
+<div class="row"><button class="light" id="copyBib">Copy BibTeX</button><a href="StutterPilot.bib" download>Download .bib</a><span role="status" id="copyStatus"></span></div>
+<details id="bibBox"><summary>View BibTeX</summary><pre id="bib">@software{rasolijokar2026stutterpilot,
+  author = {Rasoli Jokar, Amir Hossein},
+  title = {{StutterPilot}: Stuttering detection and speech variability},
+  year = {2026},
+  version = {2026.12.19},
+  url = {https://rasolijokar.github.io/stutterpilot/}
+}
+</pre></details></div>
+<div id="files"></div></section>
+<section id="about" hidden><div class="top"><h1>About StutterPilot</h1></div>
+<div class="panel pad story"><h2>What gets lost between speech and text?</h2>
+<p>A listener might hear “I, I” while a transcript shows just “I.” StutterPilot lets you replay that moment, inspect the detector’s scores and check which words each transcript kept.</p>
+<p>I’m <strong>Amir Hossein Rasoli Jokar</strong>, a PhD candidate in Communicative Sciences and Disorders at Michigan State University. I study how stuttering varies across people and situations. I built StutterPilot to investigate what speech models capture and what they miss.</p>
+<a href="mailto:rasoliam@msu.edu">rasoliam@msu.edu</a></div>
+<div class="panel pad story"><h2>Research roadmap</h2>
+<h3>Phase 1 · Browser study</h3><p>Available now. Compare event flags with listener judgments, review transcripts and explore the <a href="#results">held-out results</a>.</p>
+<h3>Phase 2 · Phone app and daily check-ins</h3><p>Planned. Pair short speech samples with ecological momentary assessment (EMA). Brief prompts will ask about the speaking situation and perceived effort so we can study change within a person over time.</p>
+<h3>Phase 3 · Clinical validation</h3><p>Planned. Ask two independent clinicians to count total and stuttered syllables in the same speech samples. Evaluate a separate syllable-based measure against their ratings and report how closely the clinicians agree with each other.</p></div></section>
+<footer><span>StutterPilot · Amir Hossein Rasoli Jokar</span><span>Research use only · No diagnosis or severity rating</span><a href="#library">Methods &amp; sources</a></footer>
+</main>
+<dialog id="movie" aria-labelledby="movieTitle"><form method="dialog"><button class="close" aria-label="Close">×</button></form><h2 id="movieTitle">StutterPilot in one minute</h2>
+<video controls playsinline preload="none" src="StutterPilot-60s.mp4" poster="preview.png" id="demoVideo"><track kind="captions" label="English" srclang="en" src="demo.vtt"></video>
+<details><summary>Transcript and key findings</summary><p>I, I was on my way to the station. It was, um, a little early. The sky was still dark outside. We could, we could hear the train. And, uh, the doors opened.</p>
+<p>The detector flagged both word repetitions and missed both fillers. StutterPilot ASR kept “um” but missed “uh.” The primary guest agreement was ICC 0.65 (95% CI 0.47–0.80). In a separate 64-clip comparison, word error rates were 27.3% for StutterPilot ASR and 37.3% for Whisper Base. The confidence interval for the difference included zero.</p></details><a download href="StutterPilot-60s.mp4">Download video</a></dialog>
+<dialog id="upload"><form method="dialog"><button class="close" aria-label="Close">×</button></form><h2>Analyze English speech</h2><p class="age"><strong>For adults 18 and older.</strong> Use only your own voice or recordings you have permission to use.</p><p>Choose 3–60 seconds of speech. A single clear speaker works best. Please leave patient recordings out of this public demo.</p>
+<label class="drop" id="drop"><i data-i="upload"></i><b id="filename">Choose a file or drop it here</b><span>WAV, MP3 or browser-supported audio · up to 25 MB</span><input id="file" type="file" accept="audio/*"></label>
+<button id="useExample">Select the 15 s sample for a fresh run</button><p class="meta">Audio stays in this browser. The first analysis downloads about 668 MB of public model weights from Hugging Face. Use a recent desktop browser. The app may cache weights, never your recording. Any final partial window plays without a prediction.</p>
+<details class="meta"><summary>Use weights already on this computer</summary><p>If automatic downloads fail, save both official files and select them here. Only files matching the research checksums will run.</p><label><a href="https://huggingface.co/microsoft/wavlm-base-plus/resolve/main/pytorch_model.bin" target="_blank" rel="noreferrer">WavLM Base+ · 378 MB</a><br><input type="file" id="weights0"></label><br><label><a href="https://huggingface.co/openai/whisper-base/resolve/main/model.safetensors" target="_blank" rel="noreferrer">Whisper Base · 290 MB</a><br><input type="file" id="weights1"></label></details><div role="alert" id="problem"></div><div class="row between"><button id="cancel">Cancel</button><button id="start" class="primary" disabled>Run analysis</button></div></dialog>
+<dialog id="save"><form method="dialog"><button class="close" aria-label="Close">×</button></form><h2>Export your review</h2><p>Download the selected recording’s results without its audio.</p><button id="asText">Annotated transcript (.txt)</button> <button id="asJson">All windows (.json)</button></dialog>
+<dialog id="edit"><form method="dialog"><button class="close" aria-label="Close">×</button></form><h2>Edit reference text</h2><p>Transcribe this window as you heard it. Keep repetitions and fillers. Both automatic drafts will stay unchanged.</p><textarea id="refText" rows="4" maxlength="1000" aria-label="Your transcript"></textarea><button class="primary" id="apply">Apply edit</button></dialog>
+<dialog id="recBox"><form method="dialog"><button class="close" aria-label="Close">×</button></form><h2>Record English speech</h2><p class="age"><strong>For adults 18 and older.</strong> Use only your own voice or recordings you have permission to use.</p><p>Use your own voice in a quiet place. Audio stays here. Do not record other people or patient material.</p><div id="recClock">00:00</div><meter min="0" max="1" id="level" aria-label="Microphone level"></meter><p id="recState" role="status">Record for 3 to 60 seconds. You can listen before analysis.</p><audio controls id="preview" hidden></audio><div class="row"><button id="begin" class="primary">Start recording</button><button id="finish" hidden>Stop</button><button id="useRec" hidden>Use recording</button></div></dialog>
+<dialog id="logBox"><form method="dialog"><button class="close" aria-label="Close">×</button></form><h2>Add this recording</h2><p id="recordSummary"></p><form id="entry"><label>Date and time<input id="when" type="datetime-local" required></label><label>Speaking situation<select id="situation"></select></label><label>How effortful did speaking feel? <select id="effort"></select></label><p class="meta">0 = no effort · 10 = a great deal of effort. Your optional rating is separate from the detector.</p><button class="primary">Add to session log</button></form></dialog>
+<script src="studio.js" defer></script><script src="sound.js" defer></script><script src="practice.js" defer></script><script src="journal.js" defer></script></body></html>

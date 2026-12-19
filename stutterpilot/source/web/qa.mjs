@@ -1,0 +1,17 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const source=fs.readFileSync(new URL('sound.js',import.meta.url),'utf8');
+const {pitch,spectrum,pcmFile}=Function(source.slice(source.indexOf('function frameAt'),source.indexOf('function plot('))+source.slice(source.indexOf('function pcmFile'),source.indexOf("$('mic').onclick"))+'return {pitch,spectrum,pcmFile}')();
+const x=Float32Array.from({length:512},(_,i)=>Math.sin(2*Math.PI*i/64));
+const s=spectrum(x);
+assert.equal(s.indexOf(Math.max(...s)),8);
+assert.equal(pitch(x).f,250);
+assert.ok(Math.abs(pitch(x).level+3.01)<0.01);
+assert.equal(pitch(new Float32Array(512)).f,null);
+const a=await pcmFile([x,x],900,48000).arrayBuffer();
+assert.equal(a.byteLength,1844);
+assert.equal(Buffer.from(a).toString('ascii',0,4),'RIFF');
+assert.equal(new DataView(a).getUint32(24,true),48000);
+assert.equal(new DataView(a).getUint32(40,true),1800);
+assert.equal(new DataView(a).getInt16(44+2*528,true),32767);
+console.log('OK: test tone, level, spectrum, silence, PCM encoding and truncation');

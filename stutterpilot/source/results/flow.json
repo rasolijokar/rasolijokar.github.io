@@ -1,0 +1,20 @@
+{
+  "both_categories": 39,
+  "distinct": 883,
+  "union_requested": 1152,
+  "union_decoded": 1151,
+  "flow": {
+    "repeat": {
+      "majority": 486,
+      "audio": 485,
+      "manual": 398,
+      "pattern": 363
+    },
+    "filler": {
+      "majority": 805,
+      "audio": 805,
+      "manual": 612,
+      "pattern": 559
+    }
+  }
+}
