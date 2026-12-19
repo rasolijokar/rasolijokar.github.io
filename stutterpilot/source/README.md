@@ -1,5 +1,7 @@
 # StutterPilot v3
 
+[**Zenodo · v2026.12.19**](https://doi.org/10.5281/zenodo.25430483) · [All versions](https://doi.org/10.5281/zenodo.25430482)
+
 [**Open the interactive speech lab**](https://rasolijokar.github.io/stutterpilot) · [What AI Misses](https://rasolijokar.github.io/stutterpilot/#audit) · [Model Validation](https://rasolijokar.github.io/stutterpilot/#results) · [Downloads](https://rasolijokar.github.io/stutterpilot/#library)
 
 **How much disfluency survives transcription?** Listen to an English sample, move between three-second windows, and compare the StutterPilot ASR draft with the unadapted baseline and the reference. You can also review your own non-sensitive audio locally in a compatible browser.
@@ -135,7 +137,9 @@ Respect each source's use conditions, including original publishers' rights to r
 
 ## Citation and reuse
 
-Rasoli Jokar, A. H. (2026). *StutterPilot: Stuttering detection and speech variability* (2026.12.19) [Computer software]. https://rasolijokar.github.io/stutterpilot/
+Rasoli Jokar, A. H. (2026). *StutterPilot: Stuttering detection and speech variability* (Version v2026.12.19) [Computer software]. Zenodo. [https://doi.org/10.5281/zenodo.25430483](https://doi.org/10.5281/zenodo.25430483)
+
+Cite this version to identify the exact code and results. For the project across releases, use [10.5281/zenodo.25430482](https://doi.org/10.5281/zenodo.25430482).
 
 [Download BibTeX](StutterPilot.bib) · [Watch the one-minute demo](https://rasolijokar.github.io/stutterpilot/StutterPilot-60s.mp4) · [Contact](mailto:rasoliam@msu.edu)
 
