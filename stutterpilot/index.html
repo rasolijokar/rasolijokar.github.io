@@ -7,7 +7,7 @@
 <meta property="og:image" content="https://rasolijokar.github.io/stutterpilot/preview.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="StutterPilot speech analysis and the waveform of a synthetic English sample.">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://rasolijokar.github.io/stutterpilot/preview.png">
-<link rel="icon" href="logo.svg?v=41"><link rel="stylesheet" href="studio.css?v=41"><link rel="stylesheet" href="lab.css?v=41"><link rel="stylesheet" href="studio4.css?v=41"></head>
+<link rel="icon" href="logo.svg?v=41"><link rel="stylesheet" href="studio.css?v=41"><link rel="stylesheet" href="lab.css?v=41"><link rel="stylesheet" href="studio4.css?v=41"><link rel="stylesheet" href="journal.css?v=51"></head>
 <body><header><div class="bar"><a href="#lab" class="logo"><img src="logo.svg?v=41" alt="">StutterPilot</a>
 <nav aria-label="Explore StutterPilot"><a href="#lab">Studio</a><a href="#experiment">Captions</a><a href="#challenge">Listening test</a><a href="#tracker">Variability</a><a href="#results">Validation</a><a href="#audit">ASR audit</a><a href="#library">Downloads</a><a href="#about">About</a></nav>
 <div class="row account"><button id="theme" aria-label="Toggle dark mode" title="Toggle dark mode">◐</button><a class="git" href="https://github.com/rasolijokar/StutterPilot" target="_blank" rel="noopener"><i data-i="code"></i>GitHub</a></div></div></header>
@@ -62,12 +62,41 @@
 <details class="panel explain"><summary>How this listening exercise works</summary><p>The ten clips were selected to show a variety of agreements and misses. They are a teaching set from the 668-clip test, not a representative evaluation. For each event, a majority is at least two of three SEP votes. A mismatch may reflect a genuine difference in perception. No diagnosis is involved.</p><p>Audio is requested from the public <a href="https://github.com/aimpowered/stuttered-speech-benchmark">AImpower benchmark</a> when you press play. Labels come from <a href="https://github.com/apple/ml-stuttering-events-dataset">SEP-28k</a>. The interface hides the results until the end. Your choices stay in this tab and disappear when you reload.</p></details>
 </section>
 <section id="tracker" hidden>
-<div class="top"><div><h1>Speech Variability Lab</h1><p>Compare one speaker across days and situations. Keep each person in a separate log.</p></div><a href="#lab" class="filelink">Add a recording ↗</a></div>
-<div id="logTools" class="panel pad"><div class="row between"><div><h2 id="logTitle">Your session log</h2><p class="meta">Only summary counts, dates, context and optional self-ratings. No audio or words.</p></div><div class="row"><button id="toy">View example</button><button id="importLog">Import</button><input id="readLog" type="file" accept=".json" hidden><button id="saveLog">Export</button></div></div>
+<div class="journalHero">
+<div>
+<div class="kicker">Speech variability lab</div>
+<h1>How did speaking feel<span>?</span></h1>
+<p>Think of one moment today. Did you get to say what you wanted? You can check in without recording your voice.</p>
+<div class="row"><button class="primary" id="quick">＋ Quick check-in</button><button id="toy">View example</button><a href="#lab" class="filelink">Add a recording ↗</a></div>
+</div>
+<svg class="talkArt" viewBox="0 0 280 175" aria-hidden="true" width="280" height="175">
+<path d="M147 51h88a28 28 0 0 1 28 28v36q0 26-26 26h-5l6 22-35-22h-56a28 28 0 0 1-28-28V79a28 28 0 0 1 28-28" fill="#ff694d"/>
+<path d="M42 12h101a30 30 0 0 1 30 30v43a30 30 0 0 1-30 30H76l-41 26 7-26a30 30 0 0 1-30-30V42a30 30 0 0 1 30-30" fill="#087b7f"/>
+<path d="M44 60v10m12-19v28m12-40v52m12-36v20m12-12v4m13-18v32m12-45v58m12-39v20m12-14v8" fill="none" stroke="white" stroke-linecap="round" stroke-width="6"/>
+<g fill="#111522"><circle cx="194" cy="98" r="4"/><circle cx="211" cy="98" r="4"/><circle cx="228" cy="98" r="4"/></g>
+</svg></div>
+<div class="panel pad listener">
+<div><div class="kicker">Before a conversation</div><h2>What would help you?</h2><p>Choose a request, then show just the message to your listener. Tap Done when you have the screen back.</p>
+<label for="wish">My preference</label><select id="wish"></select></div>
+<div class="request"><blockquote id="words" aria-live="polite"></blockquote><div class="row"><button id="showWords">Show message only</button><button id="copyWords">Copy message</button><span id="copied" role="status"></span></div></div>
+</div>
+<div id="logTools" class="panel pad">
+<div class="row between"><div><div class="kicker">After a conversation</div><h2 id="logTitle">Your speaking journal</h2></div><div class="row"><button id="importLog">Import</button><input id="readLog" type="file" accept=".json" hidden><button id="saveLog">Export log</button><button id="summaryPrint">Print summary</button></div></div>
+<p class="meta" id="privacyNote">Your journal stays in this tab. Export it before closing or refreshing, then import the file next time. The file includes dates, situations, choices, ratings and any detector counts. Keep it private and use one log per person.</p>
 <p id="importStatus" role="status"></p>
-<div class="row between filters"><select id="trackType" aria-label="Tracked event"></select><select id="measure" aria-label="Self-rating to display"><option value="effort">Effort</option><option value="perception">Perceived stuttering</option><option value="discomfort">Discomfort</option><option value="satisfaction">Satisfaction</option></select><select id="trackContext" aria-label="Filter by situation"></select></div>
-<div id="trends"></div></div><div id="journal"></div>
-<div class="panel pad"><h2>Reading this log</h2><p>Clip rate is the percentage of scored three-second windows with the selected flag. The combined measure counts any of the four events other than interjection once per window. Short samples and differences in recording conditions can move this rate substantially.</p><p>Each self-rating is a separate, optional 0–10 reflection. Neither series estimates severity or percent syllables stuttered. Export your log before closing or refreshing this tab.</p></div></section>
+<div class="row filters"><label>Situation<select id="trackContext"></select></label><label>My experience<select id="measure"></select></label><label id="eventFilter">Detector event<select id="trackType"></select></label></div>
+<div id="emptyJournal" class="blank" hidden></div>
+<div id="journalBody" hidden><div id="nextPlan" hidden></div><div id="insight"></div>
+<div id="trends"></div>
+<div id="reflection"></div>
+</div></div><div id="journal"></div>
+<details class="panel pad journalInfo"><summary>How to read this journal</summary>
+<p>Different conversations can matter for different reasons. A person can stutter and feel satisfied with what they said. Choosing to stay silent is a valid choice. Your latest request in this view is the most recent preference you chose, even if you skipped the question later. Edit that entry to change it. There is no target score.</p>
+<p>Each optional rating runs from 0 to 10. A dash means there is no answer. The message summary counts “Yes” among Yes, Partly and No responses. Skipped answers and choices to stay silent are separate. Supports are things you selected yourself. Observing a pattern cannot tell you what caused it.</p>
+<p>For audio entries, the detector rate uses the share of scored three-second windows with the selected flag. The combined rate counts any of four events except interjection once per window. Each recording has equal weight in the average. Short samples or recording conditions can change the rate. Self-reports never create a detector score.</p>
+<p>For reflection and research only. These informal check-ins do not measure clinical severity or percent syllables stuttered. <a href="https://www.stutteringhelp.org/blog/6-tips-speaking-someone-who-stutters" target="_blank" rel="noopener noreferrer">Listening tips from the Stuttering Foundation ↗</a></p></details>
+</section>
+
 <section id="audit" hidden><div class="top"><div><h1>What AI Misses</h1><p>Hear the difference between a literal transcript and an automatic draft.</p></div></div>
 <div id="pairedASR"></div><h2 class="subheading">Separate audit · Whisper Base and Small</h2><div id="auditContent"></div></section>
 <section id="results" hidden><div class="top"><div><h1>Model Validation</h1></div></div>
@@ -122,5 +151,19 @@
 <dialog id="save"><form method="dialog"><button class="close" aria-label="Close">×</button></form><h2>Export your review</h2><p>Download the selected recording’s results without its audio.</p><button id="pdf">Print or save as PDF</button><button id="csv">Scores and review (.csv)</button><button id="asText">Annotated transcript (.txt)</button> <button id="asJson">All windows (.json)</button></dialog>
 <dialog id="edit"><form method="dialog"><button class="close" aria-label="Close">×</button></form><h2>Edit reference text</h2><p>Transcribe this window as you heard it. Keep repetitions and fillers. Both automatic drafts will stay unchanged.</p><textarea id="refText" rows="4" maxlength="1000" aria-label="Your transcript"></textarea><button class="primary" id="apply">Apply edit</button></dialog>
 <dialog id="recBox"><form method="dialog"><button class="close" aria-label="Close">×</button></form><h2>Record English speech</h2><p class="age"><strong>For adults 18 and older.</strong> Use only your own voice or recordings you have permission to use.</p><p>Use your own voice in a quiet place. Audio stays here. Do not record other people or patient material.</p><div id="recClock">00:00</div><meter min="0" max="1" id="level" aria-label="Microphone level"></meter><p id="recState" role="status">Record for 3 to 60 seconds. You can listen before analysis.</p><audio controls id="preview" hidden></audio><div class="row"><button id="begin" class="primary">Start recording</button><button id="finish" hidden>Stop</button><button id="useRec" hidden>Use recording</button></div></dialog>
-<dialog id="logBox"><form method="dialog"><button class="close" aria-label="Close">×</button></form><h2>Add this recording</h2><p id="recordSummary"></p><form id="entry"><label>Date and time<input id="when" type="datetime-local" required></label><label>Speaking situation<select id="situation"></select></label><label>How effortful did speaking feel? <select id="effort"></select></label><p class="meta">All four ratings are optional. 0 = none at all · 10 = very high.</p><label>How much stuttering did you notice?<select id="perception"></select></label><label>How much discomfort did you feel?<select id="discomfort"></select></label><label>How satisfied were you with your communication?<select id="satisfaction"></select></label><button class="primary">Add to session log</button></form></dialog>
-<script src="studio.js?v=41" defer></script><script src="sound.js?v=41" defer></script><script src="practice.js" defer></script><script src="journal.js?v=41" defer></script><script defer src="compare.js?v=41"></script><script defer src="studio4.js?v=41"></script></body></html>
+<dialog id="showCard" aria-label="My message to a listener"><form method="dialog"><button class="close" aria-label="Close">×</button></form><p id="publicWords"></p><form method="dialog"><button>Done</button></form></dialog>
+<dialog id="logBox" aria-labelledby="formHeading"><form method="dialog"><button class="close" aria-label="Close">×</button></form><h2 id="formHeading">Quick check-in</h2><p id="recordSummary" class="meta"></p><form id="entry">
+<div class="fields"><label>Date and time<input id="when" type="datetime-local" required></label><label>Speaking situation<select id="situation"></select></label></div>
+<fieldset id="messageChoice"><legend>Did you get to say what you wanted?</legend></fieldset>
+<label>What helped, if anything?<select id="helped"></select></label>
+<label>How satisfied were you with your communication?<select id="satisfaction"></select></label>
+<p class="meta">Ratings are optional. 0 means none at all and 10 means very high.</p>
+<label>What would you like next time? · optional<select id="nextWish"></select></label><details id="moreRatings"><summary>More ratings · optional</summary>
+<label>How much effort did speaking take?<select id="effort"></select></label>
+<label>How much stuttering did you notice?<select id="perception"></select></label>
+<label>How much discomfort did you feel?<select id="discomfort"></select></label></details>
+<div role="alert" id="entryError"></div><button class="primary" id="submitEntry">Add to journal</button>
+<p class="meta">This entry stays in this tab. Export your log before leaving.</p>
+</form></dialog>
+
+<script src="studio.js?v=41" defer></script><script src="sound.js?v=41" defer></script><script src="practice.js" defer></script><script src="journal-data.js?v=51" defer></script><script src="journal.js?v=51" defer></script><script defer src="compare.js?v=41"></script><script defer src="studio4.js?v=41"></script></body></html>

@@ -1,96 +1,177 @@
-"use strict";
+'use strict';
 (()=>{
-const contexts=['Conversation','Phone call','Reading','Presentation','Monologue','Other'],types=['Any of four · excludes interjection',...names];
-const options=a=>a.map((v,k)=>'<option value="'+k+'">'+v+'</option>').join('');
-$('situation').innerHTML=options(contexts);
-$('effort').innerHTML='<option value="">Leave blank</option>'+Array.from({length:11},(_,i)=>'<option>'+i+'</option>').join('');
-const extra=['perception','discomfort','satisfaction'];
-for(let key of extra)$(key).innerHTML=$('effort').innerHTML;
-$('trackContext').innerHTML='<option value="">All situations</option>'+options(contexts);
+const {situations,ratings,outcomes,supports,rate,clean,merge,stats}=speechJournal;
+const types=['Any of four · excludes interjection',...names];
+const options=labels=>labels.map((v,i)=>'<option value="'+i+'">'+v+'</option>').join('');
+const optional='<option value="">Skip this question</option>';
+$('situation').innerHTML=options(situations);
+$('trackContext').innerHTML='<option value="">All situations</option>'+options(situations);
 $('trackType').innerHTML=options(types);
-let log=[],toy=false,pendingEntry=null,used=null;
-const sampleLog=[
- [1,0,12,[4,1,2,1,1,3],4],[2,1,10,[6,2,3,0,3,2],8],[3,2,14,[2,0,1,0,1,1],3],
- [5,0,15,[5,2,1,2,2,3],6],[7,1,18,[7,3,2,2,2,4],5],[9,0,16,[3,1,0,1,1,6],7]
-].map(([d,c,n,counts,effort])=>({date:'2026-12-0'+d+'T10:00',c,n,counts,effort,perception:Math.max(0,effort-1),discomfort:Math.round(effort*.6),satisfaction:Math.min(10,12-effort)}));
-function valid(r){
- return r&&extra.every(k=>r[k]==null||Number.isInteger(r[k])&&r[k]>=0&&r[k]<=10)&&typeof r.date==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(r.date)&&!isNaN(Date.parse(r.date))&&Number.isInteger(r.c)&&!!contexts[r.c]&&Number.isInteger(r.n)&&r.n>=1&&r.n<=20&&Array.isArray(r.counts)&&r.counts.length===6&&r.counts.every(k=>Number.isInteger(k)&&k>=0&&k<=r.n)&&r.counts[0]>=Math.max(...r.counts.slice(1,5))&&r.counts[0]<=r.counts.slice(1,5).reduce((x,y)=>x+y,0)&&(r.effort===null||Number.isInteger(r.effort)&&r.effort>=0&&r.effort<=10)
+$('measure').innerHTML=Object.entries(ratings).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('');
+for(let key of Object.keys(ratings))$(key).innerHTML=optional+options(Array.from({length:11},(_,i)=>i));
+$('helped').innerHTML=optional+options(supports.map(([s])=>s));
+$('messageChoice').insertAdjacentHTML('beforeend',outcomes.map((s,i)=>'<label><input type="radio" name="message" value="'+i+'"><span>'+s+'</span></label>').join('')+'<label><input type="radio" name="message" value="" checked><span>Skip</span></label>');
+$('wish').innerHTML=options(supports.filter(x=>x[1]).map(x=>x[0]));
+$('nextWish').innerHTML=optional+$('wish').innerHTML;
+function updateWords(){
+ $('words').textContent=supports[+$('wish').value][1];$('copied').textContent=''
 }
-function render(){
- const label=$('measure').selectedOptions[0].textContent,value=r=>r[$('measure').value]??null;
+$('wish').onchange=updateWords;updateWords();
+$('showWords').onclick=()=>{$('publicWords').textContent=$('words').textContent;$('showCard').showModal()};
+$('copyWords').onclick=async()=>{
+ try{await navigator.clipboard.writeText($('words').textContent);$('copied').textContent='Copied'}
+ catch{$('copied').textContent='Select the message and copy it manually.'}
+};
+const demo=[
+ [1,0,12,[4,1,2,1,1,3],4,5,2,8,0,0],[2,1,10,[6,2,3,0,3,2],8,7,6,5,1,9],
+ [3,2,14,[2,0,1,0,1,1],3,2,2,7,0,3],[5,0,15,[5,2,1,2,2,3],6,4,3,6,1,2],
+ [7,1,18,[7,3,2,2,2,4],5,4,3,9,0,5],[9,0,16,[3,1,0,1,1,6],7,3,5,5,1,9],
+ [11,0,12,[6,2,1,2,2,1],4,7,2,9,0,0]
+].map(([d,c,n,counts,effort,perception,discomfort,satisfaction,message,support])=>clean({date:'2026-12-'+String(d).padStart(2,'0')+'T10:00',c,n,counts,effort,perception,discomfort,satisfaction,message,support,next:d===11?0:null}));
+let log=[],toy=false,pending=null,used=null,editing=null;
+const val=(x,suffix='')=>x==null?'—':x+suffix;
+const pct=x=>x==null?'—':x.toFixed(1)+'%';
+const stamp=r=>r.date.replace('T',' ');
+const sessionName=r=>stamp(r)+' · '+situations[r.c];
+const action=(i,label)=>'<button type="button" data-request="'+i+'">'+label+' ↑</button>';
+function insight(records,summary){
+ const plan=records.slice().reverse().find(r=>r.next!=null);
+ $('nextPlan').hidden=!plan;
+ $('nextPlan').innerHTML=plan?'<div><div class="kicker">'+(toy?'Example · ':'')+'For next time · '+situations[plan.c]+' · <span style="white-space:nowrap">'+plan.date.slice(0,10)+'</span></div><h3>'+supports[plan.next][0]+'</h3></div>'+action(plan.next,'Open my message'):'';
 
- const type=+$('trackType').value,context=$('trackContext').value;
- const records=(toy?sampleLog:log).filter(r=>context===''||r.c===+context).slice().sort((a,b)=>a.date.localeCompare(b.date));
- const rate=r=>100*r.counts[type]/r.n;
- $('toy').textContent=toy?'Return to my log':'View example';
- $('logTitle').textContent=toy?'Illustration · Fictional data':'Your session log';
- $('saveLog').disabled=toy||!log.length;$('journal').replaceChildren();
- $('trends').innerHTML='';
- if(!records.length){
-   $('trends').innerHTML='<div class="blank"><h3>'+(context!==''?'No sessions in this situation':'Compare two recordings')+'</h3><p>Choose audio or record speech in the lab. After analysis, select Add to tracker. Use the example for a preview with fictional data.</p><a href="#lab">Open the speech lab ↗</a></div>';return
+ const {reported,voiced,moments}=summary;
+ const chosen=records.filter(r=>r.message===3).length;
+ let title=reported.length?'Did you get to say what you wanted?':'Your experience matters here.';
+ let detail=reported.length?['Yes','Partly','No'].map((label,i)=>label+' · '+reported.filter(r=>r.message===i).length).join('　'):'Answer the message question when it feels relevant. You can skip it.';
+ let help=moments.length?'<h3>What helped when you answered “Yes”?</h3>'+moments.map(s=>'<div class="supportRow"><span>'+s.label+' · '+s.n+'×</span>'+action(s.i,'View request')+'</div>').join(''):'<h3>Something to think about</h3><p>Is there anything you’d like your listener to do next time? You can choose a request above or leave things as they are.</p>';
+ $('insight').innerHTML='<div class="outcome"><div><div class="kicker">Getting your message across</div><h3>'+title+'</h3><p>'+detail+'</p><p class="meta">'+chosen+' chose not to speak · '+(records.length-reported.length-chosen)+' skipped. Both are counted separately.</p></div><div>'+help+'</div></div>'
+}
+function graph(records,type,key,summary){
+ const label=ratings[key],{scored,avg,sd,averageRating,rated}=summary;
+ const metrics=[['Check-ins',records.length],['Mean '+label.toLowerCase(),rated.length?averageRating.toFixed(1)+' / 10':'—'],['Audio entries',scored.length]];
+ let chart='<div class="meters">'+metrics.map(([a,b])=>'<div>'+a+'<strong>'+b+'</strong></div>').join('')+'</div>';
+ if(rated.length||scored.length){
+  chart+='<div class="row key"><b>● '+label+' (0–10) · '+rated.length+' rated</b>'+(scored.length?'<b>◆ Flagged windows (%) · '+scored.length+(scored.length===1?' recording':' recordings')+'</b>':'')+'</div>';
+  chart+='<div id="momentRail" class="scroll" tabindex="0" aria-label="Check-ins in time order"><div class="momentGrid" style="--sessions:'+records.length+'">'+records.map((r,i)=>{
+   let v=r[key],percent=rate(r,type);
+   return '<button type="button" data-moment="'+i+'" aria-label="Compare '+sessionName(r)+', '+label+' '+val(v)+(percent!=null?', flagged '+pct(percent):'')+'"><span class="value">'+val(v)+'</span><span class="sticks">'+(v!=null?'<i style="height:'+v*10+'%"></i>':'')+(percent!=null?'<em style="bottom:'+percent+'%"></em>':'')+'</span><span>'+r.date.slice(5,10)+'</span>'+(scored.length?'<small>'+pct(percent)+'</small>':'')+'</button>'
+  }).join('')+'</div></div><p class="meta">Each column is one check-in, in time order. A dash means no data. '+(scored.length?'Ratings and flags use different scales. ':'')+(records.length>1?'Select a column to compare it with another moment.':'')+'</p>';
+  if(scored.length)chart+='<p class="meta">Mean flagged rate '+pct(avg)+' · Within-person SD '+(sd===null?'unavailable for one recording':sd.toFixed(1)+' percentage points')+'. Only audio entries contribute to these two values.</p>'
  }
- const mean=records.reduce((s,r)=>s+rate(r),0)/records.length;
- const sd=records.length>1?Math.sqrt(records.reduce((s,r)=>s+(rate(r)-mean)**2,0)/(records.length-1)):null;
- const width=Math.max(660,records.length*91+100);
- const x=i=>records.length===1?width/2:52+(width-104)*i/(records.length-1),y=v=>228-1.94*v;
- const title=(r,i)=>'Session '+(i+1)+' · '+contexts[r.c]+' · '+rate(r).toFixed(1)+'% · '+label+' '+(value(r)??'—');
- let chart='<svg viewBox="0 0 '+width+' 270" style="min-width:'+width+'px;width:100%" role="img" aria-label="Flagged window percentage and self-rating by session">';
- for(let v=0;v<=100;v+=25)chart+='<text x="3" y="'+(y(v)+4)+'">'+v+'%</text><path d="M45 '+y(v)+'H'+(width-39)+'" stroke="#dbe1ee"/><text x="'+(width-30)+'" y="'+(y(v)+4)+'">'+v/10+'</text>';
- records.forEach((r,i)=>{
-   if(i)chart+='<path d="M'+x(i-1)+' '+y(rate(records[i-1]))+' L'+x(i)+' '+y(rate(r))+'" stroke="var(--accent)" stroke-width="3"/>';
-   chart+='<circle cx="'+x(i)+'" cy="'+y(rate(r))+'" r="5.5" fill="var(--accent)"><title>'+title(r,i)+'</title></circle>';
-   if(value(r)!==null)chart+='<rect x="'+(x(i)-5)+'" y="'+(y(10*value(r))-5)+'" width="10" height="10" fill="#ff5a3c" transform="rotate(45 '+x(i)+' '+y(10*value(r))+')"><title>'+title(r,i)+'</title></rect>';
-   chart+='<text text-anchor="middle" x="'+x(i)+'" y="255">'+(i+1)+' · '+r.date.slice(5,10)+'</text>'
- });
- const metrics=[['Sessions',records.length],['Mean clip rate',mean.toFixed(1)+'%'],['Within-person SD',sd===null?'—':sd.toFixed(1)+' pp']];
- $('trends').innerHTML='<div class="meters">'+metrics.map(([a,b])=>'<div>'+a+'<strong>'+b+'</strong></div>').join('')+'</div><div class="row key"><b>● Flagged clips (%)</b><b>◆ '+label+' (0–10)</b></div><div class="scroll">'+chart+'</svg></div><p class="meta">Each session has equal weight. Spacing shows session order. SD is the sample standard deviation in percentage points. '+label+' is shown on a separate scale.</p>';
- const groups=contexts.flatMap((name,i)=>{
-   let g=records.filter(r=>r.c===i);return g.length?[[name,g.length,(g.reduce((s,r)=>s+rate(r),0)/g.length).toFixed(1)+'%',...names.map((_,k)=>g.reduce((s,r)=>s+r.counts[k+1],0))]]:[]
- });
- $('journal').innerHTML=panel('Across situations',table(['Situation','Sessions','Mean rate',...names],groups)+'<p class="meta">Event columns count all flagged windows by type. A window can have more than one flag.</p>')+panel('Session history',table(['#','Local time','Situation','Flagged / scored',''+label+'',''],records.map((r,i)=>[i+1,r.date.replace('T',' '),contexts[r.c],r.counts[type]+' / '+r.n,value(r)??'—',toy?'Example':'<button data-remove="'+i+'">Remove</button>'])));
- $('journal').querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{
-  let r=records[+b.dataset.remove];log.splice(log.indexOf(r),1);if(used?.row===r)used=null;render();
-  $('importStatus').textContent='Removed one session. ';let undo=document.createElement('button');undo.textContent='Undo';undo.onclick=()=>{log.push(r);$('importStatus').replaceChildren();render()};$('importStatus').append(undo)
+ $('trends').innerHTML=chart;
+ if($('momentRail'))$('momentRail').scrollLeft=$('momentRail').scrollWidth
+}
+function compare(records,type,key){
+ const box=$('reflection');box.innerHTML='';
+ if(records.length<2){box.innerHTML='<p>When you have two check-ins, you can compare how they felt and what helped in each one.</p>';return}
+ const opts=options(records.map(sessionName));
+ box.innerHTML='<h3>Compare two moments</h3><p>Pick any two check-ins. What was different about the conversation or the listener?</p><div class="fields"><label>Moment A<select id="momentA">'+opts+'</select></label><label>Moment B<select id="momentB">'+opts+'</select></label></div><div id="pairView" aria-live="polite"></div>';
+ const a=$('momentA'),b=$('momentB');
+ const latest=records.length-1,prior=records.slice(0,latest).map(r=>r.c).lastIndexOf(records[latest].c);
+ a.value=prior<0?latest-1:prior;b.value=latest;
+ function renderPair(){
+   let pair=[records[+a.value],records[+b.value]];
+   const [x,y]=pair;
+   const fields=[['Said what I wanted',r=>outcomes[r.message]??'—'],['What helped',r=>supports[r.support]?.[0]??'—'],['For next time',r=>supports[r.next]?.[0]??'—'],...Object.keys(ratings).filter(k=>pair.some(r=>r[k]!=null)).map(k=>[ratings[k],r=>val(r[k],'/10')])];
+   if(x.n||y.n)fields.push(['Flagged windows',r=>r.n?pct(rate(r,type))+' ('+r.counts[type]+'/'+r.n+')':'—']);
+   let prompt='What would you want to keep or change next time?';
+   if(x.satisfaction!=null&&y.satisfaction!=null&&x.n&&y.n&&(rate(x,type)-rate(y,type))*(x.satisfaction-y.satisfaction)>0)prompt='You reported greater satisfaction in the recording with a higher share of flagged windows. What worked for you in that moment?';
+   else if(x.effort!=null&&y.effort!=null&&x.effort!==y.effort)prompt='One moment took more effort. Was there anything about the setting or the listener that you want to remember?';
+   else if(x.support!=null&&y.support!=null&&x.support<7&&y.support<7&&x.support!==y.support)prompt='You marked different kinds of support. Is there one you would like to ask for again?';
+   $('pairView').innerHTML=table(['Experience','A','B'],fields.map(([name,fn])=>[name,...pair.map(fn)]))+'<p class="pairPrompt">'+prompt+'</p>';
+   $('trends').querySelectorAll('[data-moment]').forEach(el=>el.setAttribute('aria-pressed',el.dataset.moment===b.value));
+   for(const [target,other] of [[a,b],[b,a]])for(const option of target.options)option.disabled=option.value===other.value
+ }
+ a.onchange=b.onchange=renderPair;renderPair();
+ $('trends').querySelectorAll('[data-moment]').forEach(el=>el.onclick=()=>{
+   if(el.dataset.moment===a.value)a.value=b.value;
+   b.value=el.dataset.moment;renderPair();box.scrollIntoView({block:'nearest'})
  })
 }
+$('nextPlan').onclick=$('insight').onclick=e=>{let btn=e.target.closest('[data-request]');if(!btn)return;
+ $('wish').value=btn.dataset.request;updateWords();$('wish').focus();$('wish').closest('.listener').scrollIntoView({block:'center'})};
+function render(){
+ const key=$('measure').value,type=+$('trackType').value,context=$('trackContext').value;
+ const records=(toy?demo:log).filter(r=>context===''||r.c===+context).slice().sort((a,b)=>a.date.localeCompare(b.date));
+ const summary=stats(records,type,key);
+ $('toy').textContent=toy?'Return to my log':'View example';
+ $('logTitle').textContent=toy?'Example · Fictional check-ins':'Your speaking journal';
+ $('privacyNote').hidden=toy;$('quick').hidden=toy;$('saveLog').disabled=toy||!log.length;$('importLog').disabled=toy;
+ $('summaryPrint').disabled=!records.length;
+ $('eventFilter').hidden=!summary.scored.length;
+ $('journal').replaceChildren();$('journalBody').hidden=!records.length;
+ $('emptyJournal').hidden=!!records.length;
+ $('logTools').querySelector('.filters').hidden=!(toy||log.length);
+ if(!records.length){
+   $('emptyJournal').innerHTML=context!==''?'<h3>No entries in this situation</h3><p>Choose another situation or show all.</p>':'<h3>Start with one moment</h3><p>A phone call, a question in class or a quick chat all count. Use Quick check-in or try a fictional journal first.</p>';
+   return
+ }
+ insight(records,summary);graph(records,type,key,summary);compare(records,type,key);
+ const groups=situations.flatMap((name,i)=>{
+   let g=records.filter(r=>r.c===i);if(!g.length)return [];
+   let s=stats(g,type,key);
+   return [[name,g.length,s.reported.length?s.voiced.length+' / '+s.reported.length:'—',s.rated.length?s.averageRating.toFixed(1)+' ('+s.rated.length+')':'—',...(summary.scored.length?[pct(s.avg),...names.map((_,k)=>s.scored.length?s.scored.reduce((sum,r)=>sum+r.counts[k+1],0):'—')]:[])]]
+ });
+ $('journal').innerHTML=panel('Across situations',table(['Situation','Entries','Yes / answered',ratings[key]+' (n)',...(summary.scored.length?['Mean rate',...names]:[])],groups)+'<p class="meta">Each rating mean uses only answered entries. '+(summary.scored.length?'Event columns count flagged windows. An audio window can have multiple flags.':'')+'</p>')+
+ panel('Check-in history',table(['Local time','Situation','Message','What helped','For next time',ratings[key],...(summary.scored.length?['Flagged / scored']:[]),''],records.map((r,i)=>[stamp(r),situations[r.c],outcomes[r.message]??'—',supports[r.support]?.[0]??'—',supports[r.next]?.[0]??'—',val(r[key]),...(summary.scored.length?[r.n?r.counts[type]+' / '+r.n:'—']:[]),toy?'Example':'<div class="row"><button data-edit-log="'+i+'">Edit</button><button data-remove="'+i+'">Remove</button></div>'])));
+ $('journal').querySelectorAll('[data-edit-log]').forEach(btn=>btn.onclick=()=>openForm(null,records[+btn.dataset.editLog]));
+ $('journal').querySelectorAll('[data-remove]').forEach(btn=>btn.onclick=()=>{
+  const r=records[+btn.dataset.remove];log.splice(log.indexOf(r),1);render();
+  $('importStatus').textContent='Removed one entry. ';let undo=document.createElement('button');undo.textContent='Undo';undo.onclick=()=>{log.push(r);$('importStatus').replaceChildren();render()};$('importStatus').append(undo)
+ })
+}
+function openForm(audioCounts=null,row=null){
+ pending=audioCounts;editing=row;
+ const now=new Date(),n=row?.n||pending?.n;
+ $('entry').reset();$('entryError').textContent='';$('moreRatings').open=false;
+ $('formHeading').textContent=row?'Edit check-in':n?'Add this recording':'Quick check-in';
+ $('recordSummary').textContent=n?n+' scored windows. Only summary counts will be added from the recording.':'No audio needed. Choose at least one answer that matters to you.';
+ $('submitEntry').textContent=row?'Save changes':'Add to journal';
+ $('when').value=row?.date??new Date(+now-now.getTimezoneOffset()*60000).toISOString().slice(0,16);
+ $('situation').value=row?.c??($('trackContext').value||0);
+ for(const k of Object.keys(ratings))$(k).value=row?.[k]??'';
+ $('entry').elements.namedItem('message').value=String(row?.message??'');$('helped').value=row?.support??'';$('nextWish').value=row?.next??'';
+ $('logBox').showModal()
+}
+$('quick').onclick=()=>openForm();
 $('track').onclick=()=>{
- audio.pause();if(!custom){toy=true;$('trackContext').value='';render();location.hash='tracker';return}
- if(used?.audio===audio.src&&log.includes(used.row)){toy=false;render();location.hash='tracker';return}
+ audio.pause();if(!custom){toy=true;$('trackContext').value='';$('importStatus').textContent='';render();location.hash='tracker';return}
+ if(used?.audio===audio.src&&log.includes(used.row)){toy=false;$('trackContext').value='';render();location.hash='tracker';return}
  const t=rows.filter(r=>r.p);if(!t.length||busy)return;
  let counts=[0,0,0,0,0,0];
  for(let r of t){let f=r.p.map((v,i)=>v>=cuts[i]);if(f.slice(0,4).some(Boolean))counts[0]++;f.forEach((v,k)=>{if(v)counts[k+1]++})}
- pendingEntry={n:t.length,counts};let now=new Date();
- $('when').value=new Date(+now-now.getTimezoneOffset()*60000).toISOString().slice(0,16);$('effort').value='';extra.forEach(k=>$(k).value='');
- $('recordSummary').textContent=t.length+' scored windows. Near silence and partial windows are excluded. Use only recordings of the same person.';
- $('logBox').showModal()
+ openForm({n:t.length,counts})
 };
+const numberOrNull=v=>v===''?null:+v;
 $('entry').onsubmit=e=>{
- e.preventDefault();let row={...pendingEntry,date:$('when').value,c:+$('situation').value,effort:$('effort').value===''?null:+$('effort').value};
- for(let k of extra)row[k]=$(k).value===""?null:+$(k).value;
- if(!valid(row))return;
- if(log.length>=100){$('recordSummary').textContent='Export your log and begin a new one. The limit is 100 sessions.';return}
- log.push(row);used={audio:audio.src,row};$('logBox').close();toy=false;$('trackContext').value='';$('importStatus').textContent='Added one session. Export to keep it.';render();location.hash='tracker'
+ e.preventDefault();
+ if(!editing&&log.length>=500){$('entryError').textContent='This journal has reached 500 entries. Export it before starting another.';return}
+ let data={date:$('when').value,c:+$('situation').value,n:editing?.n??pending?.n??null,counts:editing?.counts??pending?.counts??null,message:numberOrNull($('entry').elements.namedItem('message').value),support:numberOrNull($('helped').value),next:numberOrNull($('nextWish').value)};
+ for(const k of Object.keys(ratings))data[k]=numberOrNull($(k).value);
+ let row;
+ try{row=clean(data)}catch{$('entryError').textContent='Choose at least one response or rating and check the date.';return}
+ if(log.some(r=>r!==editing&&JSON.stringify(r)===JSON.stringify(row))){$('entryError').textContent='This entry already exists. Check the time.';return}
+ if(editing){log[log.indexOf(editing)]=row;if(used?.row===editing)used.row=row}
+ else {log.push(row);if(pending)used={audio:audio.src,row}}
+ $('logBox').close();toy=false;$('trackContext').value='';$('importStatus').textContent=(editing?'Updated.':'Added.')+' Export your journal to keep this change.';render();location.hash='tracker';
+ $('logTools').scrollIntoView({block:'start'})
 };
-$('toy').onclick=()=>{toy=!toy;$('trackContext').value='';$('importStatus').replaceChildren();render()};
+$('toy').onclick=()=>{toy=!toy;$('trackContext').value='';$('importStatus').replaceChildren();render();if(toy)$('logTools').scrollIntoView({block:'start'});else window.scrollTo(0,0)};
 $('measure').onchange=$('trackContext').onchange=$('trackType').onchange=render;
+$('summaryPrint').onclick=()=>window.print();
 $('saveLog').onclick=()=>{
- let b=new Blob([JSON.stringify({format:'SP-log-v1',model:'v3',contexts,types,sessions:log},null,2)],{type:'application/json'});
+ let b=new Blob([JSON.stringify({format:'SP-log-v2',model:'v3',contexts:situations,types,sessions:log},null,2)],{type:'application/json'});
  let a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='StutterPilot_Log.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)
 };
 $('importLog').onclick=()=>{$('readLog').value='';$('readLog').click()};
 $('readLog').onchange=async e=>{
  const f=e.target.files[0];if(!f)return;
  try{
-  if(f.size>200000)throw Error();
-  let v=JSON.parse(await f.text());
-  if(v.format!=='SP-log-v1'||v.model!=='v3'||!Array.isArray(v.sessions)||v.sessions.length>100||!v.sessions.length||!v.sessions.every(valid))throw Error();
-  let merged=new Map(log.map(r=>[JSON.stringify(r),r]));
-  for(let record of v.sessions){let {n,counts,date,c,effort}=record;
-    let r={n,counts,date,c,effort};for(let k of extra)r[k]=record[k]??null;if(!merged.has(JSON.stringify(r)))merged.set(JSON.stringify(r),r)
-  }
-  if(merged.size>100)throw Error();
-  log=[...merged.values()];toy=false;$('trackContext').value='';$('importStatus').textContent='Log merged. Identical rows are shown once.';render()
- }catch{$('importStatus').textContent='Choose a StutterPilot log for this model. The combined limit is 100 sessions.'}
+   if(f.size>300000)throw Error();
+   const file=JSON.parse(await f.text());
+   log=merge(log,file);toy=false;$('trackContext').value='';$('importStatus').textContent='Log merged. Identical rows are shown once.';render()
+ }catch{$('importStatus').textContent='Choose a valid StutterPilot log for this model. The combined limit is 500 entries.'}
 };
+if(location.hash==='#tracker')window.addEventListener('load',()=>{if(location.hash==='#tracker'&&window.scrollY<160)window.scrollTo(0,0)},{once:true});
 render()
 })();
