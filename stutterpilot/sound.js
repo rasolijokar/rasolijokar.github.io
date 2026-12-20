@@ -2,7 +2,7 @@
 (()=>{
 let mode=0,cache=[],cutoff=null,job,masked=[],demoMasks=[],running=-1;
 window.stopAt=t=>{cutoff=t};
-window.clipEnd=()=>{if(cutoff!==null&&audio.currentTime>=cutoff-.012){cutoff=null;if(!loop)audio.pause()}};
+window.clipEnd=()=>{if(cutoff!==null&&audio.currentTime>=cutoff-.012){let end=cutoff;cutoff=null;if(!loop){if(audio.currentTime>=end&&end%3===0)audio.currentTime=end-.012;audio.pause()}}};
 audio.addEventListener('pause',()=>cutoff=null);
 function frameAt(x,k){
  const a=new Float32Array(512);let sum=0;
@@ -60,7 +60,7 @@ function plot(x,kind){
    g.fillStyle='#191f39';g.fillRect(0,0,w,h);
    let values=Array.from({length:w},(_,i)=>pitch(frameAt(x,Math.floor(i*x.length/w))));
    for(let y of [40,96,152,208]){g.fillStyle='#334160';g.fillRect(0,y,w,1)}
-   g.fillStyle='#66dfd4';g.strokeStyle='#bba5ff';g.lineWidth=3;g.beginPath();
+   g.fillStyle='#66dfd4';g.strokeStyle='#ff866c';g.lineWidth=3;g.beginPath();
    values.forEach(({level,f},i)=>{
      let y=244-232*Math.max(0,Math.min(1,(level+75)/75));
      if(!i)g.moveTo(i,y);else g.lineTo(i,y);
@@ -70,14 +70,15 @@ function plot(x,kind){
  return c
 }
 window.plotFeatures=(g,w,h)=>{
- $('legend').textContent=['Purple = flagged window','0–8 kHz · Brighter = more energy','Mint 70–450 Hz · Violet −75 to 0 dBFS'][mode];
+ $('legend').textContent=['Coral = flagged window','0–8 kHz · Brighter = more energy','Mint 70–450 Hz · Coral −75 to 0 dBFS'][mode];
  if(!mode)return false;
  cache[mode]??=plot(samples,mode);
- g.drawImage(cache[mode],0,0,w,h);let step=w*48000/samples.length;
+ const {start,dur}=viewport(), scale=cache[mode].width*16000/samples.length;
+ g.drawImage(cache[mode],start*scale,0,dur*scale,cache[mode].height,0,0,w,h);let step=w*3/dur;
  g.strokeStyle='#ffffff60';for(let i=1;i*step<w;i++)g.strokeRect(i*step,0,.5,h);
- g.strokeStyle='#fff';g.lineWidth=1.5;g.strokeRect(selected*step+1,1,Math.min(w-selected*step,step)-2,h-2);
- let dur=samples.length/16000,n=Math.min(6,Math.ceil(dur/3));
- $('ticks').innerHTML=Array.from({length:n+1},(_,i)=>'<span>'+clock(i*dur/n)+'</span>').join('');
+ g.strokeStyle='#fff';g.lineWidth=1.5;g.strokeRect((selected-start/3)*step+1,1,Math.min(w-(selected-start/3)*step,step)-2,h-2);
+ let n=focused?3:Math.min(6,Math.ceil(dur/3));
+ $('ticks').innerHTML=Array.from({length:n+1},(_,i)=>'<span>'+clock(start+i*dur/n)+'</span>').join('');
  return true
 };
 switcher('views',i=>{mode=i;draw()});

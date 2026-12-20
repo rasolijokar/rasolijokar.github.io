@@ -8,33 +8,39 @@ $('guide').innerHTML=names.map((n,i)=>'<p><b>'+n+'</b> '+notes[i]+'</p>').join('
 const clock=t=>[Math.floor(t/60),Math.floor(t%60)].map(x=>String(x).padStart(2,'0')).join(':'),range=i=>clock(i*3)+' – '+clock(i*3+3);
 const safe=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 let rows=[],samples=new Float32Array(),selected=0,reference=true,loop=false,userFile=null,worker=null,custom=false,busy=false,pending=null,editing=0,bl='',frames=0;
-function navigate(){let key=location.hash.slice(1);if(!['lab','results','audit','library','challenge','tracker','about'].includes(key))key='lab';
+function navigate(){let key=location.hash.slice(1);if(!['lab','results','audit','library','challenge','tracker','about','experiment'].includes(key))key='lab';
 document.querySelectorAll('main>section').forEach(o=>o.hidden=o.id!==key);document.querySelectorAll('nav a').forEach(o=>{o.classList.toggle('active',o.hash==='#'+key);if(o.hash==='#'+key)o.setAttribute('aria-current','page');else o.removeAttribute('aria-current')});if(key!=='lab')audio.pause();else requestAnimationFrame(draw);scrollTo(0,0)}
 window.addEventListener('hashchange',navigate);navigate();
 function message(s){$('status').textContent=s;$('status').hidden=!s}
 const flags=r=>r.p?names.filter((n,k)=>r.p[k]>=cuts[k]):[];
 function flagChips(r){return flags(r).map(n=>'<span class="chip">'+n+'</span>').join(' ')}
+let focused=false;
+function viewport(){
+ const end=samples.length/16000, start=focused&&rows[selected]?3*selected:0;
+ return {start,dur:focused&&rows[selected]?3:end}
+}
+$('zoom').onclick=()=>{focused=!focused;$('zoom').setAttribute('aria-pressed',focused);draw();tick()};
 function draw(){
  let box=$('wave'),c=$('signal'),w=box.clientWidth,h=box.clientHeight,dpr=window.devicePixelRatio||1;
  if(!w||!samples.length)return;
  c.width=w*dpr;c.height=h*dpr;let g=c.getContext('2d');g.scale(dpr,dpr);
- if(window.plotFeatures?.(g,w,h))return; const dur=samples.length/16000,step=3*w/dur,mid=h/2;
- rows.forEach((r,i)=>{g.fillStyle=i===selected?'#343462':flags(r).length?'#282947':'#1d233d';g.fillRect(i*step,0,step-1,h);
- g.fillStyle='#11162b';g.fillRect((i+1)*step-1,0,2,h)});
- let bins=Math.max(1,Math.floor(w/3.3)),chunk=Math.ceil(samples.length/bins);
+ if(window.plotFeatures?.(g,w,h))return; const {dur,start}=viewport(), offset=start*16000,step=3*w/dur,mid=h/2;
+ rows.forEach((r,i)=>{g.fillStyle=i===selected?'#144555':flags(r).length?'#253440':'#152635';g.fillRect((i-start/3)*step,0,step-1,h);
+ g.fillStyle='#111522';g.fillRect((i+1-start/3)*step-1,0,2,h)});
+ let bins=Math.max(1,Math.floor(w/3.3)),chunk=Math.ceil(dur*16000/bins);
  for(let j=0;j<bins;j++){
-  let max=0;for(let k=chunk*j;k<Math.min(samples.length,chunk*(j+1));k++)max=Math.max(max,Math.abs(samples[k]));
-  let x=w*(j+.5)/bins,i=Math.floor(x/step),f=rows[i]&&flags(rows[i]).length;
+  let max=0;for(let k=offset+chunk*j;k<offset+Math.min(dur*16000,chunk*(j+1));k++)max=Math.max(max,Math.abs(samples[k]));
+  let x=w*(j+.5)/bins,i=start/3+Math.floor(x/step),f=rows[i]&&flags(rows[i]).length;
   let a=Math.min(h*.43,Math.max(1,Math.pow(max,.57)*h*.57));
-  g.strokeStyle=f?'#b6a8ff':i===selected?'#a0ece3':'#80b3c8';g.beginPath();g.lineWidth=2.15;g.lineCap='round';g.moveTo(x,mid-a);g.lineTo(x,mid+a);g.stroke()
+  g.strokeStyle=f?'#ff866c':i===selected?'#a0ece3':'#60cecf';g.beginPath();g.lineWidth=2.15;g.lineCap='round';g.moveTo(x,mid-a);g.lineTo(x,mid+a);g.stroke()
  }
- rows.forEach((r,i)=>{if(flags(r).length){g.fillStyle='#b6a8ff';g.fillRect(i*step,h-4,step-1,4)}});
- let nt=Math.min(6,Math.ceil(dur/3));$('ticks').innerHTML=Array.from({length:nt+1},(_,i)=>'<span>'+clock(i*dur/nt)+'</span>').join('');
+ rows.forEach((r,i)=>{if(flags(r).length){g.fillStyle='#ff866c';g.fillRect((i-start/3)*step,h-4,step-1,4)}});
+ let nt=focused?3:Math.min(6,Math.ceil(dur/3));$('ticks').innerHTML=Array.from({length:nt+1},(_,i)=>'<span>'+clock(start+i*dur/nt)+'</span>').join('');
 }
 function detail(){
- window.updateInspector?.();
+ window.updateInspector?.();window.refreshStudio?.();
  let r=rows[selected];$('range').textContent=r?range(selected):'Unscored';
- $('scores').innerHTML=r&&r.p?r.p.map((s,j)=>'<div class="sc" title="Threshold '+cuts[j]+'"><span>'+names[j]+'</span><span class="track" style="--limit:'+cuts[j]*100+'%"><i style="width:'+100*s+'%;background:'+(s>=cuts[j]?'#5948de':'#a7b5cd')+'"></i></span><b>'+s.toFixed(2)+'</b></div>').join(''):'<p class="meta">No score for this interval.</p>';
+ $('scores').innerHTML=r&&r.p?r.p.map((s,j)=>'<div class="sc" title="Threshold '+cuts[j]+'"><span>'+names[j]+'</span><span class="track" style="--limit:'+cuts[j]*100+'%"><i style="width:'+100*s+'%;background:'+(s>=cuts[j]?'#ff5a3c':'#a7b5cd')+'"></i></span><b>'+s.toFixed(2)+'</b></div>').join(''):'<p class="meta">No score for this interval.</p>';
  document.querySelectorAll('[data-win]').forEach(e=>e.classList.toggle('on',+e.dataset.win===selected));draw()
 }
 function compareText(r){
@@ -81,7 +87,7 @@ function tick(){
  let s=audio.currentTime,d=samples.length/16000||15;
  if(loop&&rows[selected]&&s>=(selected+1)*3-.015){audio.currentTime=selected*3;s=selected*3}
  else if(!loop&&rows.length&&s<d-.01&&Math.floor(s/3)!==selected)select(Math.floor(s/3));
- $('clock').textContent=clock(s)+' / '+clock(d);$('needle').style.left=Math.min(99.8,100*s/d)+'%';$('wave').setAttribute('aria-valuenow',Math.floor(s));$('wave').setAttribute('aria-valuemax',Math.ceil(d));
+ window.followWord?.(s);$('clock').textContent=clock(s)+' / '+clock(d);$('needle').style.left=Math.min(99.8,100*Math.max(0,s-viewport().start)/viewport().dur)+'%';$('wave').setAttribute('aria-valuenow',Math.floor(s));$('wave').setAttribute('aria-valuemax',Math.ceil(d));
 }
 function frame(){tick();if(!audio.paused)frames=requestAnimationFrame(frame)}
 function play(){audio.playbackRate=+$('speed').value;audio.play().catch(()=>message('Audio could not play. Try a WAV file.'))}
@@ -92,16 +98,16 @@ audio.onended=()=>{if(loop){seek(selected*3,true)}else{audio.currentTime=0;selec
 $('play').onclick=()=>audio.paused?play():audio.pause();$('speed').onchange=()=>audio.playbackRate=+$('speed').value;
 $('back').onclick=()=>seek(Math.max(0,selected-1)*3);$('next').onclick=()=>seek(Math.min(selected+1,Math.max(0,Math.ceil(samples.length/48000)-1))*3);
 $('loop').onclick=()=>{loop=!loop;$('loop').setAttribute('aria-pressed',loop);if(loop&&selected>=rows.length&&rows.length)seek(0)};
-$('wave').onclick=e=>seek((e.clientX-$('wave').getBoundingClientRect().left)/$('wave').clientWidth*samples.length/16000);
+$('wave').onclick=e=>seek(viewport().start+(e.clientX-$('wave').getBoundingClientRect().left)/$('wave').clientWidth*viewport().dur);
 $('wave').onkeydown=e=>{if(e.key.startsWith('Arrow')){e.preventDefault();seek(audio.currentTime+(['ArrowRight','ArrowUp'].includes(e.key)?1:-1))}};
 for(let id of ['marked','plain'])$(id).onclick=()=>{reference=id==='marked';show()};
 document.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;
- if(b.dataset.go!==undefined){seek(+b.dataset.go*3,true);window.stopAt?.((+b.dataset.go+1)*3)}
+ if(b.dataset.go!==undefined){loop=false;$('loop').setAttribute('aria-pressed',false);seek(+b.dataset.go*3,true);window.stopAt?.((+b.dataset.go+1)*3)}
  if(b.dataset.edit!==undefined){audio.pause();editing=+b.dataset.edit;let r=rows[editing];$('refText').value=r.ref||r.pilot||r.text;$('edit').showModal()}});
 $('apply').onclick=()=>{rows[editing].ref=$('refText').value.trim();rows[editing].edited=true;$('edit').close();show()};
 window.addEventListener('resize',draw);
 async function demo(){
- if(worker){worker.terminate();worker=null}window.resetLab?.();
+ if(worker){worker.terminate();worker=null}window.resetLab?.();window.clearReview?.();focused=false;$('zoom').setAttribute('aria-pressed','false');
  busy=false;custom=false;reference=true;loop=false;$('loop').setAttribute('aria-pressed','false');$('sample').hidden=true;
  $('title').textContent='On the way to the station';$('detail').textContent='Synthetic sample · English · 15 seconds';
  audio.pause();if(bl)URL.revokeObjectURL(bl);audio.src='sample.wav';
@@ -122,7 +128,7 @@ $('start').onclick=async()=>{
  const data=new Float32Array(buffer.length);
  for(let j=0;j<buffer.numberOfChannels;j++){let ch=buffer.getChannelData(j);for(let i=0;i<data.length;i++)data[i]+=ch[i]/buffer.numberOfChannels}
  if(!$('upload').open)return;
- if(worker)worker.terminate();window.resetLab?.();loop=false;$('loop').setAttribute('aria-pressed','false');audio.pause();if(bl)URL.revokeObjectURL(bl);
+ if(worker)worker.terminate();window.resetLab?.();window.clearReview?.();focused=false;$('zoom').setAttribute('aria-pressed','false');loop=false;$('loop').setAttribute('aria-pressed','false');audio.pause();if(bl)URL.revokeObjectURL(bl);
  audio.src=bl=URL.createObjectURL(file);$('upload').close();custom=true;busy=true;reference=true;rows=[];samples=data;selected=0;
  $('sample').hidden=false;$('title').textContent=file.name;$('detail').textContent='This browser · '+buffer.duration.toFixed(2)+' seconds';show();tick();
  message('Preparing local analysis…');
@@ -138,7 +144,7 @@ $('start').onclick=async()=>{
 };
 $('export').onclick=()=>$('save').showModal();
 function download(json){
- let out=rows.map((r,i)=>({start_s:i*3,end_s:i*3+3,draft:r.text,stutterpilot_asr:r.pilot||'',reference:r.ref||null,edited:!!r.edited,flags:flags(r),scores:r.p?Object.fromEntries(names.map((n,k)=>[n,r.p[k]])):null}));
+ let out=rows.map((r,i)=>({start_s:i*3,end_s:i*3+3,draft:r.text,stutterpilot_asr:r.pilot||'',reference:r.ref||null,edited:!!r.edited,assisted_review:window.reviews?.[i]||{},flags:flags(r),scores:r.p?Object.fromEntries(names.map((n,k)=>[n,r.p[k]])):null}));
  let t=json?JSON.stringify({model:'StutterPilot V3 detector + StutterPilot ASR pilot',draft_model:'Unadapted Whisper Base',sample:!custom,thresholds:cuts,labels:names,unscored_tail_seconds:samples.length%48000/16000,windows:out},null,2):'StutterPilot | Suggested events within 3 s intervals. Research use only.\n'+out.map((r,i)=>range(i)+'   '+r.flags.map(n=>'['+n+']').join(' ')+' '+'StutterPilot ASR: '+r.stutterpilot_asr+'\nStandard AI (Whisper Base): '+r.draft+'\nReference: '+(r.reference||'—')).join('\n\n');
  let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:json?'application/json':'text/plain'}));a.download='StutterPilot.'+(json?'json':'txt');a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);$('save').close()
 }
@@ -150,6 +156,7 @@ function switcher(id,fun){let bs=[...$(id).children];bs.forEach((b,i)=>b.onclick
 function panel(title,body){return '<div class="panel pad"><h2>'+title+'</h2>'+body+'</div>'}
 function img(id,alt){return '<a target="_blank" href="'+id+'.png"><img loading="lazy" src="'+id+'.png" alt="'+alt+'"></a>'}
 function research(data){
+ window.studySnapshot=data;window.dispatchEvent(new Event('studyLoaded'));
  $('auditContent').innerHTML=panel('Did the repetition or filler survive?', '<p>Each model transcribed the same 196 English podcast clips with greedy decoding. We examined 100 repetition targets and 100 filler targets. Four clips belonged to both categories.</p>'+img('Figure_2_Whisper','Whisper Base and Small deletion rates and missing pattern rates by type.'))+
  panel('Two ways of counting loss',tabs('metric',['Deletion required','Pattern missing'])+'<div id="auditTable"></div><p id="interpret"></p><p class="meta">Intervals use 10,000 episode bootstrap draws. Small minus Base was +3 percentage points for both deletion estimates. Both paired intervals included zero.</p>')+
  panel('Compare the words','<p>Literal AImpower references and actual Whisper outputs. These short examples illustrate different outcomes.</p><div id="examples" class="examples"></div><p class="meta">Source: <a href="https://github.com/aimpowered/stuttered-speech-benchmark">AImpower Stuttered Speech Benchmark</a>. A transcript alone cannot tell us whether a pause was a block.</p>');

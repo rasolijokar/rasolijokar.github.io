@@ -1,4 +1,4 @@
-:root{--ink:#171f39;--dim:#52617d;--accent:#5540cc;--line:#dce2ee;--light:#efecff}
+:root{--ink:#171f39;--dim:#52617d;--accent:#077a7f;--line:#dce2ee;--light:#e2f6f6}
 body{background:#f5f7fc}
 .bar,main{max-width:1250px}
 nav{gap:clamp(14px,2.1vw,32px)}
@@ -26,8 +26,8 @@ nav a{font-size:.88rem;white-space:nowrap}
 #wavebox{margin:12px 0 10px}
 #wave{background:#131932;height:142px;border-radius:7px}
 .tools{margin:15px 0 21px}
-.tools button{font-size:.84rem;color:#4d3cc6}
-.tools button[aria-expanded=true]{background:#edeaff;border-color:#aea0eb}
+.tools button{font-size:.84rem;color:#077a7f}
+.tools button[aria-expanded=true]{background:#e2f6f6;border-color:#0a8a8f}
 #sensitivity{scroll-margin-top:12px}
 #blocks{display:flex;gap:6px;overflow:auto;margin:12px 0}
 #blocks button{flex:1;min-width:64px;padding:6px;display:flex;flex-direction:column;font-size:.83rem;border-color:transparent;background:#f5f6fc}
@@ -39,7 +39,7 @@ nav a{font-size:.88rem;white-space:nowrap}
 #entry label{display:grid;gap:6px;color:var(--dim);font-size:.86rem;margin:10px 0}
 #entry input{padding:10px;border:1px solid #d7dcea;color:var(--ink);font:inherit;border-radius:10px;min-width:0}
 .steps{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;margin:14px 0 26px}
-.steps i{height:5px;border-radius:5px;background:#e6ebf4}.steps .past{background:#128477}.steps .now{background:#6450dc}
+.steps i{height:5px;border-radius:5px;background:#e6ebf4}.steps .past{background:#128477}.steps .now{background:#077a7f}
 #round{max-width:900px;margin-inline:auto;scroll-margin-top:16px}
 #challenge>.top,#challenge>.explain,#reveal{max-width:900px;margin-inline:auto}
 .eyebrow{color:var(--accent);font-size:.82rem;font-weight:800;letter-spacing:1px}
@@ -53,8 +53,8 @@ nav a{font-size:.88rem;white-space:nowrap}
 #round p{margin-bottom:13px}
 .meters{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin:24px 0}
 .meters div{padding:18px 22px;border-radius:15px;background:#f2f3fc;font-weight:650;color:#505a7b}
-.meters strong{display:block;font-size:clamp(1.4rem,3vw,2.3rem);color:#4d3ccc;letter-spacing:-1px}
-.filters{margin:20px 0 5px}.key{margin-bottom:16px;font-size:.9rem;color:#5b43c8}.key b+b{color:#007368}
+.meters strong{display:block;font-size:clamp(1.4rem,3vw,2.3rem);color:#077a7f;letter-spacing:-1px}
+.filters{margin:20px 0 5px}.key{margin-bottom:16px;font-size:.9rem;color:#077a7f}.key b+b{color:#007368}
 #trends svg text{fill:#5d6881;font-size:12px}
 .blank{padding:40px 10px;text-align:center;background:#f8f9fe;border-radius:15px;margin-top:20px}
 .blank p{max-width:510px;margin:10px auto 16px}
@@ -92,7 +92,7 @@ nav a{padding:10px 0 12px}
 #pairedASR table td:nth-child(2),#changes th:nth-child(2){color:var(--accent);font-weight:750}
 #lab .cardhead .tabs button{font-size:.87rem;padding:8px 10px}
 #lab .cardhead .tabs{max-width:100%}
-#lab .cardhead .tabs button:first-child[aria-pressed=true]{color:white;background:#5242cf}
+#lab .cardhead .tabs button:first-child[aria-pressed=true]{color:white;background:#077a7f}
 @media(min-width:1061px){nav{gap:clamp(14px,1.6vw,25px)}nav a{white-space:nowrap;font-size:.89rem}.bar{gap:16px}}
 @media(max-width:1150px){.bar{flex-wrap:wrap;gap:6px;padding-top:12px}nav{width:100%;order:3;overflow-x:auto;gap:21px;justify-content:space-between}nav a{white-space:nowrap;padding:7px 0 11px}}
 @media(max-width:560px){.intro .mission{font-size:1rem}#lab .cardhead .tabs{display:grid;grid-template-columns:1fr 1fr;width:100%}#lab .cardhead .tabs button{padding:7px 5px;font-size:.87rem;line-height:1.35}}
@@ -102,9 +102,9 @@ nav a{padding:10px 0 12px}
 .asrBar{display:grid;grid-template-columns:148px minmax(70px,1fr) 70px 90px;align-items:center;gap:16px;font-variant-numeric:tabular-nums;margin:.65rem 0}
 .asrBar strong,.asrBar small{text-align:right}
 .asrBar>div{height:17px;border-radius:5px;background:#eff1f8;overflow:hidden}
-.asrBar i{display:block;height:100%;border-radius:5px;background:#5846d8}
+.asrBar i{display:block;height:100%;border-radius:5px;background:#077a7f}
 .asrBar+.asrBar i{background:#337c83}
-.asrBar:first-of-type span{color:#4939bd;font-weight:bold}
+.asrBar:first-of-type span{color:#077a7f;font-weight:bold}
 @media(max-width:640px){.asrBar{grid-template-columns:1fr auto auto;gap:6px 12px;font-size:.89rem;margin:1rem 0}.asrBar>div{grid-column:1/-1;grid-row:2;height:12px}}
 .asrjump{margin:0 0 22px}
 
