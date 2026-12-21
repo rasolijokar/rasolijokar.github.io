@@ -88,7 +88,7 @@ $('outcome').innerHTML=names.map((s,i)=>'<option value="'+i+'">'+s+'</option>').
 $('outcome').value='3';
 $('inspect').onclick=()=>{let b=$('sensitivity');b.hidden=!b.hidden;$('inspect').setAttribute('aria-expanded',!b.hidden);updateInspector();if(!b.hidden)b.scrollIntoView({block:'nearest'})};
 window.updateInspector=()=>{
- $('track').textContent=custom?"Add to tracker":"Preview tracker";$('track').disabled=busy||!rows.some(x=>x.p);
+ $('track').disabled=busy||!rows.some(x=>x.p);
  if($('sensitivity').hidden)return;
  const col=+$('outcome').value,vals=(custom?masked:demoMasks)[selected],r=rows[selected];
  $('senseNote').textContent=r?.p?range(selected)+' · '+names[col]+' score '+r.p[col].toFixed(3)+(custom?'':' · Synthetic sample'):'Select a scored three-second window.';
@@ -139,7 +139,7 @@ function pcmFile(data,n,rate){
  return new File([a],'Voice sample.wav',{type:'audio/wav'})
 }
 $('mic').onclick=()=>{
- audio.pause();discard();$('recBox').showModal();$('recClock').textContent='00:00';$('begin').hidden=false;$('begin').disabled=false;$('begin').textContent='Start recording';$('useRec').hidden=$('finish').hidden=true;
+ audio.pause();discard();$('recSituation').value='';$('recBox').showModal();$('recClock').textContent='00:00';$('begin').hidden=false;$('begin').disabled=false;$('begin').textContent='Start recording';$('useRec').hidden=$('finish').hidden=true;
  $('recState').textContent='Record for 3 to 60 seconds. Listen back before running the model.'
 };
 $('recBox').onclose=discard;
@@ -172,5 +172,5 @@ $('finish').onclick=()=>{
  wav=pcmFile(parts,Math.min(framesIn,60*rate),rate);parts=[];previewURL=URL.createObjectURL(wav);$('preview').src=previewURL;$('preview').hidden=false;
  $('recState').textContent='Listen back. Use recording opens the analysis options.';$('useRec').hidden=false
 };
-$('useRec').onclick=()=>{let copy=wav;$('recBox').close();$('pick').click();choose(copy)};
+$('useRec').onclick=()=>{let copy=wav;$('recBox').close();$('pick').click();$('fileSituation').value=$('recSituation').value;choose(copy)};
 })();

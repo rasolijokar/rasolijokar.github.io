@@ -1,7 +1,7 @@
 'use strict';
 const speechJournal=(()=>{
- const situations=['Conversation','Phone call','Reading','Presentation','Monologue','Other','Video call','Ordering something','Class or meeting','Talking with a friend'];
- const ratings={satisfaction:'Satisfaction',effort:'Effort',discomfort:'Discomfort',perception:'Perceived stuttering'};
+ const situations=['Conversation','Phone call','Reading','Presentation','Monologue','Other','Video call','Ordering something','Class or meeting','Talking with a friend','At home','At work','Talking to a stranger','Classroom','Public speaking'];
+ const ratings={satisfaction:'Satisfaction',effort:'Effort',comfort:'Comfort',discomfort:'Discomfort (legacy)',perception:'Perceived stuttering'};
  const outcomes=['Yes','Partly','No','I chose not to speak'];
  const supports=[
    ['Time to finish','Please give me time to finish, even if I pause. I’ll let you know when I’m done.'],
@@ -33,11 +33,13 @@ const speechJournal=(()=>{
    }
    if(!legacy&&r.next!=null&&(!index(r.next,supports)||!supports[r.next][1]))throw Error();
    row.next=legacy?null:r.next??null;
-   if(!row.n&&row.next==null&&row.message==null&&row.support==null&&Object.keys(ratings).every(k=>row[k]==null))throw Error();
+   if(r.avoid!=null&&r.avoid!==0&&r.avoid!==1)throw Error();
+   row.avoid=r.avoid??null;
+   if(!row.n&&row.avoid==null&&row.next==null&&row.message==null&&row.support==null&&Object.keys(ratings).every(k=>row[k]==null))throw Error();
    return row
  }
  function merge(log,file){
-   if(!file||!['SP-log-v1','SP-log-v2'].includes(file.format)||file.model!=='v3'||!Array.isArray(file.sessions)||(!file.sessions.length&&!personal(file))||file.sessions.length>500)throw Error();
+   if(!file||!['SP-log-v1','SP-log-v2','SP-log-v3'].includes(file.format)||file.model!=='v3'||!Array.isArray(file.sessions)||(!file.sessions.length&&!personal(file))||file.sessions.length>500)throw Error();
    let m=new Map(log.map(r=>[JSON.stringify(r),r]));
    for(const raw of file.sessions){
      let row=clean(raw,file.format==='SP-log-v1'),key=JSON.stringify(row);if(!m.has(key))m.set(key,row)
@@ -57,7 +59,7 @@ const speechJournal=(()=>{
    return {scored,avg,sd,reported,voiced,moments,rated,averageRating:mean(rated.map(r=>r[key]))}
  }
 
- const order=[0,9,1,6,7,8,3,2,4,5];
+ const order=[0,10,11,9,1,6,13,8,3,14,7,12,2,4,5];
  function personal(file){
    const value=file.listenerMessage??'';
    if(typeof value!=='string'||value.length>200)throw Error('Invalid message');

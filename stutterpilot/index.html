@@ -7,18 +7,18 @@
 <meta property="og:image" content="https://rasolijokar.github.io/stutterpilot/preview.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="StutterPilot speech analysis and the waveform of a synthetic English sample.">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://rasolijokar.github.io/stutterpilot/preview.png">
-<link rel="icon" href="logo.svg?v=61"><link rel="stylesheet" href="studio.css?v=61"><link rel="stylesheet" href="lab.css?v=61"><link rel="stylesheet" href="studio4.css?v=61"><link rel="stylesheet" href="journal.css?v=61"><link rel="stylesheet" href="refine.css?v=61"><link rel="stylesheet" href="welcome.css?v=62"></head>
+<link rel="icon" href="logo.svg?v=61"><link rel="stylesheet" href="studio.css?v=61"><link rel="stylesheet" href="lab.css?v=61"><link rel="stylesheet" href="studio4.css?v=61"><link rel="stylesheet" href="journal.css?v=61"><link rel="stylesheet" href="refine.css?v=61"><link rel="stylesheet" href="welcome.css?v=62"><link rel="stylesheet" href="patterns.css?v=63"></head>
 <body><header><div class="bar"><a href="#home" class="logo" aria-label="StutterPilot home"><img src="logo.svg?v=61" alt="">StutterPilot</a>
-<nav aria-label="Main"><a href="#home">Home</a><a href="#lab">Analyze speech</a><a href="#tracker">Journal</a><a href="#results">Research</a></nav>
+<nav aria-label="Main"><a href="#home">Home</a><a href="#lab">Analyze speech</a><a href="#tracker">My variability</a><a href="#results">Research</a></nav>
 <div class="row account"><button id="theme" aria-label="Toggle dark mode" title="Toggle dark mode">◐</button><a class="git" href="https://github.com/rasolijokar/StutterPilot" target="_blank" rel="noopener"><i data-i="code"></i>GitHub</a></div></div></header>
 <main>
 <section id="home" aria-labelledby="welcome">
   <div class="welcome">
     <div class="pitch">
-      <h1 id="welcome">What does AI hear when you <em>stutter?</em></h1>
-      <p>StutterPilot highlights possible moments of stuttering in English speech. Play a clip and compare what you hear with two AI transcripts.</p>
-      <div class="homeActions"><a href="#lab" class="studioLink">Analyze speech <span aria-hidden="true">→</span></a><button id="homeWatch"><i data-i="play"></i>1-minute tour</button></div>
-      <p class="homeNote">Start with a sample, or use your own recording.</p>
+      <h1 id="welcome">How does your speech <em>change?</em></h1>
+      <p>StutterPilot flags possible stuttering in English recordings. Compare a phone call with a conversation at home, then see how each one felt.</p>
+      <div class="homeActions"><a href="#lab" class="studioLink">Analyze speech <span aria-hidden="true">→</span></a><a class="patternsLink" href="#tracker">My variability →</a></div><div class="row homeTour"><button id="homeWatch"><i data-i="play"></i>1-minute tour</button></div>
+      
     </div>
     <div class="audition" role="group" aria-label="Compare transcripts of a synthetic speech sample">
       <div class="clipTop"><strong>Hear the difference</strong><span>Synthetic voice · 3 sec</span></div>
@@ -27,7 +27,7 @@
         <div id="homeWave" aria-hidden="true"></div>
       </div>
       <div aria-live="polite" aria-atomic="true" id="clipReadout">
-        <div class="clipLabel">Standard transcript</div><p id="homePlain"></p>
+        <div class="clipLabel">Standard transcript · Whisper Base</div><p id="homePlain"></p>
         <div class="clipLabel">StutterPilot transcript</div><p id="homePilot"></p>
         <p id="homeFinding"></p>
       </div>
@@ -37,11 +37,18 @@
       <div id="clipError" role="status"></div>
     </div>
   </div>
+  <div class="proofHome">
+    <div><div class="kicker">Inside the model</div><h2>What a transcript can miss</h2>
+    <p>Listen for “I, I” in the sample. Our transcription model keeps the repetition. A separate detector checks each three-second section for blocks, prolongations, sound or word repetitions, and interjections.</p>
+    <p>Try “Filler” above. The transcript keeps “um” even though the detector misses it.</p><a href="#audit">Compare the transcripts →</a></div>
+    <div><div class="kicker">Detection · 668 English podcast clips</div><h2>How the detector compares</h2>
+    <div id="benchBars"></div><p class="meta">Macro-F1 across five events, on a 0–1 scale. Higher is better. The wav2vec probe used less training data. The detector missed 52 of 69 clips labeled for blocks.</p><a href="#results">See methods and uncertainty →</a></div>
+  </div>
   <div class="pathsHome">
     <a href="#tracker">
       <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="4" width="22" height="24" rx="4"/><path d="M10 4v24m5-16h7m-7 5h5"/></svg>
-      <h2>Keep a speaking journal <span>→</span></h2>
-      <p>How did speaking feel today? Compare everyday conversations over time, with or without audio.</p>
+      <h2>Compare situations <span>→</span></h2>
+      <p>Log a recording or a quick check-in. Explore daily and weekly patterns in your own speech.</p>
     </a>
     <a href="#challenge">
       <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 21v-5a12 12 0 0124 0v5"/><rect x="4" y="16" width="6" height="11" rx="3"/><rect x="22" y="16" width="6" height="11" rx="3"/></svg>
@@ -80,6 +87,7 @@
 <div id="sampleNote"><strong>What to listen for</strong> · The detector marked “I, I” and “we could, we could” but missed both fillers (“um” and “uh”) in this synthetic clip. Synthetic voices differ from natural speech.<br><span class="meta">The sample uses saved predictions. A fresh analysis downloads about 668 MB of model weights on first use.</span></div>
 </div>
 </div>
+<div class="journalShortcut panel"><div><h2 id="recHeading">Recording summary</h2><p id="recRates"></p></div><button id="track" class="primary">Open example journal</button></div>
 <div class="split">
 <div class="panel"><div class="row between cardhead"><h2>Transcript</h2><div class="tabs"><button id="marked" aria-pressed="true">StutterPilot Analysis</button><button id="plain" aria-pressed="false">Standard AI Transcript</button></div></div>
 <div id="lines"></div>
@@ -89,7 +97,7 @@
 <details id="showScores"><summary>Model scores for this section</summary><div class="row between scorehead"><h3>Window scores</h3><span id="range" class="mono"></span></div><div id="scores"></div>
 <div class="panelnote">The vertical line marks each decision threshold. Scores are model outputs, not probabilities of a diagnosis.</div></details>
 </div></div>
-<div class="journalShortcut"><button id="track">Open speaking journal</button></div>
+
 <div class="panel pad" id="contrast">
 <div class="row between"><div><div class="kicker">Transcript comparison</div><h2>What does AI leave out?</h2></div><div class="row"><button id="prevClip" aria-label="Previous comparison">←</button><select id="jump" aria-label="Select window"></select><button id="nextClip" aria-label="Next comparison">→</button></div></div>
 <div id="duet"></div><div id="retained"></div>
@@ -121,9 +129,9 @@
 <div class="journalHero">
 <div>
 <div class="kicker">Speech variability lab</div>
-<h1>How did speaking feel<span>?</span></h1>
-<p>Think of one moment today. Did you get to say what you wanted? You can check in without recording your voice.</p>
-<div class="row"><button class="primary" id="quick">＋ Quick check-in</button><button id="toy">View example</button><a href="#lab" class="filelink">Add a recording ↗</a></div>
+<h1>My speech <span>patterns</span></h1>
+<p>Choose a situation when you record or upload. Add the result to your journal, then try another situation. You can also check in without audio.</p>
+<div class="row"><a class="studioLink" href="#lab">Analyze speech →</a><button id="quick">＋ Quick check-in</button><button id="toy">View example</button></div>
 </div>
 <svg class="talkArt" viewBox="0 0 280 175" aria-hidden="true" width="280" height="175">
 <path d="M147 51h88a28 28 0 0 1 28 28v36q0 26-26 26h-5l6 22-35-22h-56a28 28 0 0 1-28-28V79a28 28 0 0 1 28-28" fill="#9eafed"/>
@@ -131,26 +139,28 @@
 <path d="M44 60v10m12-19v28m12-40v52m12-36v20m12-12v4m13-18v32m12-45v58m12-39v20m12-14v8" fill="none" stroke="white" stroke-linecap="round" stroke-width="6"/>
 <g fill="#111522"><circle cx="194" cy="98" r="4"/><circle cx="211" cy="98" r="4"/><circle cx="228" cy="98" r="4"/></g>
 </svg></div>
-<div class="panel pad listener">
+<div id="logTools" class="panel pad">
+<div class="row between"><div><div class="kicker">After a conversation</div><h2 id="logTitle">My journal</h2></div><div class="row"><button id="importLog">Import</button><input id="readLog" type="file" accept=".json" hidden><button id="saveLog">Export log</button><button id="summaryPrint">Save PDF / Print</button></div></div>
+<p class="meta" id="privacyNote">Only this tab holds your journal. Export it before closing or refreshing, then import the file next time. The file includes dates, situations, choices, ratings, any detector counts and your custom listener message. Keep it private and use one log per person.</p>
+<p id="dirtyNote" role="status" hidden>Unsaved changes. Export your log to keep them. Closing a mobile tab can erase entries without warning.</p>
+<p class="printOnly">Research prototype. Not a diagnosis, severity rating or measure of percent syllables stuttered.</p>
+<label class="optIn"><input id="showCounts" type="checkbox"> Show detector marks alongside my ratings</label>
+<p id="importStatus" role="status"></p>
+<div class="row filters"><label>Situation<select id="trackContext"></select></label><label>My experience<select id="measure"></select></label><label id="eventFilter">Detector event<select id="trackType"></select></label></div>
+<div id="emptyJournal" class="blank" hidden></div>
+<div id="journalBody" hidden><div id="nextPlan" hidden></div><div id="patterns"><div class="row between"><h3>Compare my entries</h3><div class="tabs" id="byPeriod" role="group" aria-label="Group check-ins"><button data-group="situation" aria-pressed="true">Situation</button><button data-group="day" aria-pressed="false">Day</button><button data-group="week" aria-pressed="false">Week</button></div></div>
+<div id="patternRows"></div><p id="readPattern" class="meta"></p><div id="observation" role="status"></div><div id="eventProfile"></div></div>
+<div id="reflection"></div>
+<details class="drill" id="drillTrends"><summary>Each check-in over time</summary><div id="trends"></div></details>
+<details class="drill"><summary>Getting my message across</summary><div id="insight"></div></details>
+</div></div><details class="drill" id="historyBox" hidden><summary>History, edits and situation totals</summary><div id="journal"></div></details>
+<details id="supportCard" class="panel pad journalInfo"><summary>Make a message for your listener</summary><div class="panel pad listener">
 <div><div class="kicker">Before a conversation</div><h2>What would help you?</h2><p>Choose a request, then show just the message to your listener. Tap Done when you have the screen back.</p>
 <label for="wish">My preference</label><select id="wish"></select>
 <div id="ownMessage" hidden><label for="customWords">My message <span id="charCount"></span></label><textarea id="customWords" rows="3" maxlength="200" spellcheck="false" autocomplete="off" placeholder="What would you like your listener to know?"></textarea><p class="meta">Only in this tab and your exported log. Clear the text to remove it from your next export.</p></div></div>
 <div class="request"><blockquote id="words" aria-live="polite"></blockquote><div class="row"><button id="showWords">Show message only</button><button id="copyWords">Copy message</button><span id="copied" role="status"></span></div></div>
 </div>
-<div id="logTools" class="panel pad">
-<div class="row between"><div><div class="kicker">After a conversation</div><h2 id="logTitle">Your speaking journal</h2></div><div class="row"><button id="importLog">Import</button><input id="readLog" type="file" accept=".json" hidden><button id="saveLog">Export log</button><button id="summaryPrint">Print summary</button></div></div>
-<p class="meta" id="privacyNote">Your journal stays in this tab. Export it before closing or refreshing, then import the file next time. The file includes dates, situations, choices, ratings any detector counts and your custom listener message. Keep it private and use one log per person.</p>
-<p id="dirtyNote" role="status" hidden>Unsaved changes. Export your log to keep them. Closing a mobile tab can erase entries without warning.</p>
-<p class="printOnly">Research prototype. Not a diagnosis, severity rating or measure of percent syllables stuttered.</p>
-<label class="optIn"><input id="showCounts" type="checkbox"> Show detector counts (research)</label>
-<p id="importStatus" role="status"></p>
-<div class="row filters"><label>Situation<select id="trackContext"></select></label><label>My experience<select id="measure"></select></label><label id="eventFilter">Detector event<select id="trackType"></select></label></div>
-<div id="emptyJournal" class="blank" hidden></div>
-<div id="journalBody" hidden><div id="nextPlan" hidden></div><div id="insight"></div>
-<div id="trends"></div>
-<div id="reflection"></div>
-</div></div><div id="journal"></div>
-<details id="sampling" class="panel pad journalInfo">
+</details><details id="sampling" class="panel pad journalInfo">
 <summary>How many recordings do you need?</summary>
 <p>Imagine the same chance of a mark in every independent three-second window. Even with a constant rate, short recordings can look different. Try pooling more recordings.</p>
 <div class="simulation"><div class="knobs"><label for="assume">Assumed rate <output id="assumeValue" for="assume"></output></label><input id="assume" type="range" min="5" max="60" value="30"><label for="windows">Windows per recording <output id="windowsValue" for="windows"></output></label><input id="windows" type="range" min="5" max="20" value="15"><label for="recordings">Recordings <output id="recordingsValue" for="recordings"></output></label><input id="recordings" type="range" min="1" max="30" value="7"></div>
@@ -203,7 +213,7 @@
 <a href="mailto:rasoliam@msu.edu">rasoliam@msu.edu</a></div>
 <div class="panel pad story"><h2>Research roadmap</h2>
 <h3>Phase 1 · Completed benchmark</h3><p>The research results and interactive studio are available. Compare event flags with listener judgments, review transcripts and explore the <a href="#results">held-out results</a>.</p>
-<h3>Phase 2 · Diary prototype and planned usability study</h3><p>The <a href="#tracker">browser journal</a> is a working prototype. You can try fictional entries or reflect on a conversation without audio. No study is running here.</p>
+<h3>Phase 2 · Diary prototype and planned usability study</h3><p>The <a href="#tracker">browser journal</a> is a working prototype. Compare recordings by situation, day or week, or reflect without audio. The detector has not been validated for tracking changes within an individual. No study is running here.</p>
 <p><strong>Planned. No ethics approval yet.</strong> Before making any claim of benefit, we plan to seek institutional review board approval for think-aloud sessions and a two-week diary pilot with adults who stutter. We will ask whether people felt pressure to sound fluent, used listener requests in real conversations and understood the difference between self-reports and model output.</p>
 <h3>Phase 3 · Clinical validation</h3><p>Planned. Ask two independent clinicians to count total and stuttered syllables in the same speech samples. Evaluate a separate syllable-based measure against their ratings and report how closely the clinicians agree with each other.</p></div><div class="panel pad story"><h2>Accessibility</h2><p>The journal needs no voice input and has no timers. Use Tab to move, arrows to change a choice and Escape to close a dialog. To report a barrier, <a href="mailto:rasoliam@msu.edu">email the developer</a> with the page and browser. Please leave out recordings and personal details.</p><a href="#responsible">Responsible AI and evidence</a> · <a href="#teach">Teaching materials</a></div></section>
 <section id="responsible" hidden>
@@ -230,7 +240,7 @@
 <article class="panel pad"><div class="kicker">04 / Privacy</div><h2>What stays on your device?</h2>
 <p>The synthetic demo opens with saved predictions. Analyzing a recording uses a worker in your browser. On the first full run the browser may request about 668 MB of base weights from Hugging Face. The worker checks the expected size and SHA-256 digest before use. You can also select the base files locally. The browser may cache verified weights.</p>
 <p>The app sends no recording, transcript, journal entry or listener message to a server. There is no sign-in, analytics script, tracking cookie or research submission form. Loading this site and requesting model files still make ordinary web requests. Following an external link opens a separate service with its own policies.</p>
-<p>The journal lives in memory. The detector display preference lasts for the tab. Export a log to keep your entries, and confirm the file was saved before closing. Browser warnings can fail, particularly on phones. The exported file may contain dates, speaking situations, personal ratings, a custom message and detector counts even if counts are hidden. It excludes the recording and transcript.</p>
+<p>The journal lives in memory. The detector display preference lasts for the tab. The pattern summaries use local rules and simple averages. Export a log to keep your entries, and confirm the file was saved before closing. Browser warnings can fail, particularly on phones. The exported file may contain dates, speaking situations, personal ratings, a custom message and detector counts even if counts are hidden. It excludes the recording and transcript.</p>
 <p>Studio exports can include text you supplied. Anyone with access to an exported file, printout or copied message may be able to read it. Check what is visible before sharing your screen or sending a document.</p>
 <p class="refs"><a href="https://github.com/rasolijokar/StutterPilot#readme">Privacy and export guide ↗</a> · <a href="analyze.mjs">Worker code</a> · <a href="journal.js">Journal code</a></p></article>
 <article class="panel pad"><div class="kicker">05 / Research plan</div><h2>What would count as useful?</h2>
@@ -260,13 +270,13 @@
 <video controls playsinline preload="none" src="StutterPilot-60s.mp4" poster="preview.png" id="demoVideo"><track kind="captions" label="English" srclang="en" src="demo.vtt"></video>
 <details><summary>Transcript and key findings</summary><p>I, I was on my way to the station. It was, um, a little early. The sky was still dark outside. We could, we could hear the train. And, uh, the doors opened.</p>
 <p>The detector marked both word repetitions and missed both fillers. StutterPilot ASR kept “um” but missed “uh.” The primary guest agreement was ICC 0.65 (95% CI 0.47–0.80). In a separate 64-clip comparison, word error rates were 27.3% for StutterPilot ASR and 37.3% for Whisper Base. The confidence interval for the difference included zero.</p></details><a download href="StutterPilot-60s.mp4">Download video</a></dialog>
-<dialog id="upload"><form method="dialog"><button class="close" aria-label="Close">×</button></form><h2>Analyze English speech</h2><p class="age"><strong>For adults 18 and older.</strong> Use only your own voice or recordings you have permission to use.</p><p>Choose 3–60 seconds of speech. A single clear speaker works best. Please leave patient recordings out of this public demo.</p>
+<dialog id="upload"><form method="dialog"><button class="close" aria-label="Close">×</button></form><h2>Analyze English speech</h2><p class="age"><strong>For adults 18 and older.</strong> Use only your own voice or recordings you have permission to use.</p><label class="sourceContext">Speaking situation<select id="fileSituation"></select></label><p>Choose 3–60 seconds of speech. Include only one speaker. The model scores all voices together. Please leave patient recordings out of this public demo.</p>
 <label class="drop" id="drop"><i data-i="upload"></i><b id="filename">Choose a file or drop it here</b><span>WAV, MP3 or browser-supported audio · up to 25 MB</span><input id="file" type="file" accept="audio/*"></label>
 <button id="useExample">Select the 15 s sample for a fresh run</button><p class="meta">Audio stays in this browser. The first analysis downloads about 668 MB of public model weights from Hugging Face. Use a recent desktop browser. The app may cache weights, never your recording. Any final partial window plays without a prediction.</p>
 <details class="meta"><summary>Use weights already on this computer</summary><p>If automatic downloads fail, save both official files and select them here. Only files matching the research checksums will run.</p><label><a href="https://huggingface.co/microsoft/wavlm-base-plus/resolve/main/pytorch_model.bin" target="_blank" rel="noreferrer">WavLM Base+ · 378 MB</a><br><input type="file" id="weights0"></label><br><label><a href="https://huggingface.co/openai/whisper-base/resolve/main/model.safetensors" target="_blank" rel="noreferrer">Whisper Base · 290 MB</a><br><input type="file" id="weights1"></label></details><div role="alert" id="problem"></div><div class="row between"><button id="cancel">Cancel</button><button id="start" class="primary" disabled>Run analysis</button></div></dialog>
 <dialog id="save"><form method="dialog"><button class="close" aria-label="Close">×</button></form><h2>Export your review</h2><p>Download the selected recording’s results without its audio.</p><button id="pdf">Print or save as PDF</button><button id="csv">Scores and review (.csv)</button><button id="asText">Annotated transcript (.txt)</button> <button id="asJson">All windows (.json)</button></dialog>
 <dialog id="edit"><form method="dialog"><button class="close" aria-label="Close">×</button></form><h2>Edit reference text</h2><p>Transcribe this window as you heard it. Keep repetitions and fillers. Both automatic drafts will stay unchanged.</p><textarea id="refText" rows="4" maxlength="1000" aria-label="Your transcript"></textarea><button class="primary" id="apply">Apply edit</button></dialog>
-<dialog id="recBox"><form method="dialog"><button class="close" aria-label="Close">×</button></form><h2>Record English speech</h2><p class="age"><strong>For adults 18 and older.</strong> Use only your own voice or recordings you have permission to use.</p><p>Use your own voice in a quiet place. Audio stays here. Do not record other people or patient material.</p><div id="recClock">00:00</div><meter min="0" max="1" id="level" aria-label="Microphone level"></meter><p id="recState" role="status">Record for 3 to 60 seconds. You can listen before analysis.</p><audio controls id="preview" hidden></audio><div class="row"><button id="begin" class="primary">Start recording</button><button id="finish" hidden>Stop</button><button id="useRec" hidden>Use recording</button></div></dialog>
+<dialog id="recBox"><form method="dialog"><button class="close" aria-label="Close">×</button></form><h2>Record English speech</h2><p class="age"><strong>For adults 18 and older.</strong> Use only your own voice or recordings you have permission to use.</p><p>Use your own voice in a quiet place. Audio stays here. Do not record other people or patient material.</p><label class="sourceContext">Speaking situation<select id="recSituation"></select></label><div id="recClock">00:00</div><meter min="0" max="1" id="level" aria-label="Microphone level"></meter><p id="recState" role="status">Record for 3 to 60 seconds. You can listen before analysis.</p><audio controls id="preview" hidden></audio><div class="row"><button id="begin" class="primary">Start recording</button><button id="finish" hidden>Stop</button><button id="useRec" hidden>Use recording</button></div></dialog>
 <dialog id="showCard" aria-label="My message to a listener"><form method="dialog"><button class="close" aria-label="Close">×</button></form><p id="publicWords"></p><form method="dialog"><button>Done</button></form></dialog>
 <dialog id="logBox" aria-labelledby="formHeading"><form method="dialog"><button class="close" aria-label="Close">×</button></form><h2 id="formHeading">Quick check-in</h2><p id="recordSummary" class="meta"></p><form id="entry">
 <div class="fields"><label>Date and time<input id="when" type="datetime-local" required></label><label>Speaking situation<select id="situation"></select></label></div>
@@ -274,12 +284,14 @@
 <label>What helped, if anything?<select id="helped"></select></label>
 <label>How satisfied were you with your communication?<select id="satisfaction"></select></label>
 <p class="meta">Ratings are optional. 0 means none at all and 10 means very high.</p>
-<label>What would you like next time? · optional<select id="nextWish"></select></label><details id="moreRatings"><summary>More ratings · optional</summary>
+<label>What would you like next time? · optional<select id="nextWish"></select></label><details id="moreRatings"><summary>Effort, stuttering, comfort and word avoidance · optional</summary>
 <label>How much effort did speaking take?<select id="effort"></select></label>
 <label>How much stuttering did you notice?<select id="perception"></select></label>
-<label>How much discomfort did you feel?<select id="discomfort"></select></label></details>
+<label>How comfortable did you feel?<select id="comfort"></select></label>
+<label>Did you avoid or change words because of stuttering?<select id="avoid"><option value="">Skip this question</option><option value="1">Yes</option><option value="0">No</option></select></label>
+<label id="legacyDiscomfort">How much discomfort did you feel?<select id="discomfort"></select></label></details>
 <div class="entryFoot"><div role="alert" id="entryError"></div><button class="primary" id="submitEntry">Add to journal</button></div>
-<p class="meta">This entry stays in this tab. Export your log before leaving.</p>
+<p class="meta">Only summaries enter your journal. Export the log before leaving to continue later.</p>
 </form></dialog>
 
-<script src="studio.js?v=62" defer></script><script src="sound.js?v=61" defer></script><script src="practice.js?v=61" defer></script><script src="journal-data.js?v=61" defer></script><script src="journal.js?v=61" defer></script><script defer src="compare.js?v=61"></script><script defer src="studio4.js?v=61"></script><script defer src="refine.js?v=62"></script><script defer src="welcome.js?v=62"></script></body></html>
+<script src="studio.js?v=63" defer></script><script src="sound.js?v=63" defer></script><script src="practice.js?v=61" defer></script><script src="journal-data.js?v=63" defer></script><script src="patterns.js?v=63" defer></script><script src="journal.js?v=63" defer></script><script defer src="compare.js?v=61"></script><script defer src="studio4.js?v=61"></script><script defer src="refine.js?v=62"></script><script defer src="welcome.js?v=62"></script></body></html>

@@ -74,7 +74,7 @@ function compareText(r){
  return s.join(' ')
 }
 function show(){
- $('sampleNote').hidden=custom;$('track').textContent=custom?'Add to journal':'Open example journal';
+ $('sampleNote').hidden=custom&&$('track').dataset.demo!=='true';window.refreshCounts?.();
  const pairs=rows.map((r,i)=>['<button class="mono" data-go="'+i+'">'+range(i)+'</button>',safe(r.pilot||'')||'–',safe(r.text)||'–',r.ref?(r.edited?'Edited reference':'Sample script')+'<br>'+safe(r.ref):'Use the pencil to add a reference']);
  $('changes').innerHTML=rows.length?table(['Replay','StutterPilot ASR','Standard AI Transcript','Reference'],pairs):'<p>Drafts will appear here as the audio is processed.</p>';
  for(const [i,tr] of [...$('changes').querySelectorAll('tbody tr')].entries()){
@@ -133,21 +133,22 @@ async function demo(){
  samples=Float32Array.from(new Int16Array(buf,44),x=>x/32768);rows=json.map(r=>({...r}));selected=0;message('');tick();show()
 }
 demo().catch(()=>message('Reload to fetch the sample, or choose an audio file.'));$('sample').onclick=demo;
-$('pick').onclick=()=>{audio.pause();$('file').value='';choose(null);$('upload').showModal()};
+$('pick').onclick=()=>{audio.pause();$('fileSituation').value='';$('file').value='';choose(null);$('upload').showModal()};
 function choose(f){pending=f;$('problem').textContent=f&&f.size>25000000?'Please use a file under 25 MB.':'';$('filename').textContent=f?f.name:'Choose a file or drop it here';$('start').disabled=!f||f.size>25000000}
 $('file').onchange=e=>choose(e.target.files[0]);$('drop').ondragover=e=>e.preventDefault();$('drop').ondrop=e=>{e.preventDefault();choose(e.dataTransfer.files[0])};$('cancel').onclick=()=>$('upload').close();
 $('upload').addEventListener('close',()=>{if(!$('upload').open){pending=null;$('file').value=''}});
-$('useExample').onclick=async()=>{try{choose(new File([await (await fetch('sample.wav')).blob()],'Station.wav',{type:'audio/wav'}))}catch{$('problem').textContent='Reload to retrieve the sample.'}};
+const fictionalUploads=new WeakSet();
+$('useExample').onclick=async()=>{try{const example=new File([await (await fetch('sample.wav')).blob()],'Station.wav',{type:'audio/wav'});fictionalUploads.add(example);choose(example)}catch{$('problem').textContent='Reload to retrieve the sample.'}};
 $('start').onclick=async()=>{
  $('start').disabled=true;
  try{
- const file=pending,ctx=new OfflineAudioContext(1,16000,16000),buffer=await ctx.decodeAudioData(await file.arrayBuffer());
+ const situation=$('fileSituation').value;const file=pending,ctx=new OfflineAudioContext(1,16000,16000),buffer=await ctx.decodeAudioData(await file.arrayBuffer());
  if(buffer.duration<3||buffer.duration>60.01)throw Error('Choose a recording between 3 and 60 seconds.');
  const data=new Float32Array(buffer.length);
  for(let j=0;j<buffer.numberOfChannels;j++){let ch=buffer.getChannelData(j);for(let i=0;i<data.length;i++)data[i]+=ch[i]/buffer.numberOfChannels}
  if(!$('upload').open)return;
  if(worker)worker.terminate();window.resetLab?.();window.clearReview?.();focused=false;$('zoom').setAttribute('aria-pressed','false');loop=false;$('loop').setAttribute('aria-pressed','false');audio.pause();if(bl)URL.revokeObjectURL(bl);
- audio.src=bl=URL.createObjectURL(file);$('upload').close();custom=true;busy=true;reference=true;rows=[];samples=data;selected=0;
+ $('track').dataset.demo=String(fictionalUploads.has(file));$('track').dataset.situation=situation;audio.src=bl=URL.createObjectURL(file);$('upload').close();custom=true;busy=true;reference=true;rows=[];samples=data;selected=0;
  $('sample').hidden=false;$('title').textContent=file.name;$('detail').textContent='This browser · '+buffer.duration.toFixed(2)+' seconds';show();tick();
  message('Preparing local analysis…');
  const end=(s)=>{worker?.terminate();worker=null;busy=false;message(s);show()};
@@ -163,7 +164,7 @@ $('start').onclick=async()=>{
 $('export').onclick=()=>$('save').showModal();
 function download(json){
  let out=rows.map((r,i)=>({start_s:i*3,end_s:i*3+3,draft:r.text,stutterpilot_asr:r.pilot||'',reference:r.ref||null,edited:!!r.edited,assisted_review:window.reviews?.[i]||{},flags:flags(r),scores:r.p?Object.fromEntries(names.map((n,k)=>[n,r.p[k]])):null}));
- let t=json?JSON.stringify({model:'StutterPilot V3 detector + StutterPilot ASR pilot',draft_model:'Unadapted Whisper Base',sample:!custom,thresholds:cuts,labels:names,unscored_tail_seconds:samples.length%48000/16000,windows:out},null,2):'StutterPilot | Suggested events within 3 s intervals. Research use only.\n'+out.map((r,i)=>range(i)+'   '+r.flags.map(n=>'['+n+']').join(' ')+' '+'StutterPilot ASR: '+r.stutterpilot_asr+'\nStandard AI (Whisper Base): '+r.draft+'\nReference: '+(r.reference||'–')).join('\n\n');
+ let t=json?JSON.stringify({model:'StutterPilot V3 detector + StutterPilot ASR pilot',draft_model:'Unadapted Whisper Base',sample:!custom||$('track').dataset.demo==='true',thresholds:cuts,labels:names,unscored_tail_seconds:samples.length%48000/16000,windows:out},null,2):'StutterPilot | Suggested events within 3 s intervals. Research use only.\n'+out.map((r,i)=>range(i)+'   '+r.flags.map(n=>'['+n+']').join(' ')+' '+'StutterPilot ASR: '+r.stutterpilot_asr+'\nStandard AI (Whisper Base): '+r.draft+'\nReference: '+(r.reference||'–')).join('\n\n');
  let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:json?'application/json':'text/plain'}));a.download='StutterPilot.'+(json?'json':'txt');a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);$('save').close()
 }
 $('asText').onclick=()=>download(false);$('asJson').onclick=()=>download(true);
