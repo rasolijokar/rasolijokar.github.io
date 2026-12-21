@@ -47,10 +47,12 @@ const speechJournal=(()=>{
    if(m.size>500)throw Error();
    return [...m.values()]
  }
- const rate=(row,type)=>row.n?100*row.counts[type]/row.n:null;
+ // Display convention only. Short clips keep counts and all self-reports.
+ const canCompare=row=>row.n>=5;
+ const rate=(row,type)=>canCompare(row)?100*row.counts[type]/row.n:null;
  const mean=vs=>vs.length?vs.reduce((a,b)=>a+b,0)/vs.length:null;
  function stats(records,type,key){
-   const scored=records.filter(r=>r.n),values=scored.map(r=>rate(r,type)),avg=mean(values);
+   const scored=records.filter(canCompare),values=scored.map(r=>rate(r,type)),avg=mean(values);
    const sd=values.length>1?Math.sqrt(values.reduce((s,v)=>s+(v-avg)**2,0)/(values.length-1)):null;
    const reported=records.filter(r=>r.message!=null&&r.message!==3);
    const voiced=reported.filter(r=>r.message===0);
@@ -72,7 +74,7 @@ const speechJournal=(()=>{
    return [k===0?0:100*(center-half),k===n?100:100*(center+half)]
  }
  function pairRule(x,y,type){
-   if(!x.n||!y.n||rate(x,type)===rate(y,type))return '';
+   if(!canCompare(x)||!canCompare(y)||rate(x,type)===rate(y,type))return '';
    const a=wilson(x.counts[type],x.n),b=wilson(y.counts[type],y.n);
    if(a[0]<=b[1]&&b[0]<=a[1])return 'overlap';
    return x.satisfaction!=null&&y.satisfaction!=null&&
@@ -92,6 +94,6 @@ const speechJournal=(()=>{
    one.forEach((a,i)=>one.forEach((b,j)=>diff[Math.abs(i-j)]+=a*b));
    return {one:limits(one),pooled:limits(pmf(n*m)),gap:1+quantile(diff,.95)}
  }
- return {order,wilson,pairRule,personal,sampling,clean,merge,stats,rate,situations,ratings,outcomes,supports}
+ return {canCompare,order,wilson,pairRule,personal,sampling,clean,merge,stats,rate,situations,ratings,outcomes,supports}
 })();
 if(typeof module!=='undefined')module.exports=speechJournal;

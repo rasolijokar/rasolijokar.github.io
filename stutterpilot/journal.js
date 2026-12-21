@@ -1,6 +1,6 @@
 'use strict';
 (()=>{
-const {order,wilson,pairRule,personal,sampling,situations,ratings,outcomes,supports,rate,clean,merge,stats}=speechJournal;
+const {canCompare,order,wilson,pairRule,personal,sampling,situations,ratings,outcomes,supports,rate,clean,merge,stats}=speechJournal;
 const types=['Any of four · excludes interjection',...names];
 const options=labels=>labels.map((v,i)=>'<option value="'+i+'">'+v+'</option>').join('');
 const optional='<option value="">Skip this question</option>';
@@ -77,6 +77,7 @@ function changed(){
 function savedNow(){saved=snapshot();changed()}
 function interval(r,type,short=false){
  if(!r.n)return '–';
+ if(!canCompare(r))return r.counts[type]+' of '+r.n+' flagged';
  const k=r.counts[type],limits=wilson(k,r.n).map(v=>v.toFixed(short?0:1));
  return pct(rate(r,type))+' ('+k+'/'+r.n+', '+limits.join(' to ')+'%)'
 }
@@ -100,7 +101,7 @@ function insight(records,summary){
 function graph(records,type,key,summary){
  const label=ratings[key],{scored,avg,sd,averageRating,rated}=summary;
  const hasScores=detector.checked&&scored.length>0;
- const metrics=[['Check-ins',records.length],['Mean '+label.toLowerCase(),rated.length?averageRating.toFixed(1)+' / 10':'–'],...(detector.checked?[['Audio entries',scored.length]]:[])];
+ const metrics=[['Check-ins',records.length],['Mean '+label.toLowerCase(),rated.length?averageRating.toFixed(1)+' / 10':'–'],...(detector.checked?[['Recordings with rates',scored.length]]:[])];
  let chart='<div class="meters">'+metrics.map(([a,b])=>'<div>'+a+'<strong>'+b+'</strong></div>').join('')+'</div>';
  if(rated.length||hasScores){
   chart+='<div class="row key"><b>● '+label+' (0–10) · '+rated.length+' rated</b>'+(hasScores?'<b>◆ Marked windows (%) · '+scored.length+(scored.length===1?' recording':' recordings')+'</b>':'')+'</div>';
@@ -129,7 +130,7 @@ function compare(records,type,key){
    const [x,y]=pair;chosenPair={x,y,last:records[latest]};
    const fields=[['Avoided or changed words',r=>['No','Yes'][r.avoid]??'–'],['Said what I wanted',r=>outcomes[r.message]??'–'],['What helped',r=>supports[r.support]?.[0]??'–'],['For next time',r=>supports[r.next]?.[0]??'–'],...Object.keys(ratings).filter(k=>pair.some(r=>r[k]!=null)).map(k=>[ratings[k],r=>val(r[k],'/10')])];
    if(detector.checked&&(x.n||y.n)){
-    fields.push([types[type]+' · 95% Wilson interval',r=>interval(r,type)]);
+    fields.push([types[type]+(pair.some(canCompare)?' · 95% Wilson interval':' · flagged'),r=>interval(r,type)]);
     names.forEach((label,i)=>fields.push([label+' · windows',r=>r.n?r.counts[i+1]+' / '+r.n:'–']));
    }
    let prompt='What would you want to keep or change next time?';
@@ -138,7 +139,7 @@ function compare(records,type,key){
    else if(rule==='concordant')prompt='You reported greater satisfaction in the recording with a higher share of flagged windows. What worked for you in that moment?';
    else if(x.effort!=null&&y.effort!=null&&x.effort!==y.effort)prompt='One moment took more effort. Was there anything about the setting or the listener that you want to remember?';
    else if(x.support!=null&&y.support!=null&&x.support<7&&y.support<7&&x.support!==y.support)prompt='You marked different kinds of support. Is there one you would like to ask for again?';
-   const diff=detector.checked&&x.n&&y.n?rate(y,type)-rate(x,type):null;
+   const diff=detector.checked&&canCompare(x)&&canCompare(y)?rate(y,type)-rate(x,type):null;
    let delta=diff==null?'':'<p class="pairDiff">'+types[type]+' · B minus A · '+(diff>0?'+':'')+diff.toFixed(1)+' percentage points. This compares samples only.</p>';
    $('pairView').innerHTML=delta+table(['Experience','A','B'],fields.map(([name,fn])=>[name,...pair.map(fn)]))+'<p class="pairPrompt">'+prompt+'</p>';
    $('trends').querySelectorAll('[data-moment]').forEach(el=>el.setAttribute('aria-pressed',el.dataset.moment===b.value));
@@ -172,6 +173,7 @@ function render(){
  $('logTitle').textContent=toy?'Example · Fictional check-ins':'Your speaking journal';
  changed();editor.disabled=toy;$('privacyNote').hidden=toy;$('quick').hidden=toy;$('saveLog').disabled=toy||(!log.length&&!editor.value.trim());$('importLog').disabled=toy;
  $('summaryPrint').disabled=!records.length;
+ const showCounts=detector.checked&&records.some(r=>r.n);
  const include=detector.checked&&summary.scored.length>0;
  $('eventFilter').hidden=!include;$('trends').classList.toggle('withCounts',!!include);
  $('journal').replaceChildren();$('journalBody').hidden=!records.length;
@@ -188,8 +190,8 @@ function render(){
    let s=stats(g,type,key);
    return [[name,g.length,s.reported.length?s.voiced.length+' / '+s.reported.length:'–',s.rated.length?s.averageRating.toFixed(1)+' ('+s.rated.length+')':'–',...(include?[s.scored.length===1?interval(s.scored[0],type):pct(s.avg),...names.map((_,k)=>s.scored.length?s.scored.reduce((sum,r)=>sum+r.counts[k+1],0):'–')]:[])]]
  });
- $('journal').innerHTML=panel('Across situations',table(['Situation','Entries','Yes / answered',ratings[key]+' (n)',...(include?['Mean rate',...names]:[])],groups)+'<p class="meta">Each rating mean uses only answered entries. '+(include?'Event columns count marked windows. A window can have multiple marks. Single recordings include a 95% Wilson interval.':'')+'</p>')+
- panel('Check-in history',table(['Local time','Situation','Message','What helped','For next time',ratings[key],...(include?['Marked · 95% Wilson interval']:[]),''],records.map((r,i)=>[stamp(r),situations[r.c],outcomes[r.message]??'–',supports[r.support]?.[0]??'–',supports[r.next]?.[0]??'–',val(r[key]),...(include?[interval(r,type)]:[]),toy?'Example':'<div class="row"><button data-edit-log="'+i+'">Edit</button><button data-remove="'+i+'">Remove</button></div>'])));
+ $('journal').innerHTML=panel('Across situations',table(['Situation','Entries','Yes / answered',ratings[key]+' (n)',...(include?['Mean rate',...names]:[])],groups)+'<p class="meta">Each rating mean uses only answered entries. '+(include?'Rates and event columns use recordings with five or more scored sections. Event columns count marked windows. A window can have multiple marks. Single recordings include a 95% Wilson interval.':'')+'</p>')+
+ panel('Check-in history',table(['Local time','Situation','Message','What helped','For next time',ratings[key],...(showCounts?['Flagged sections']:[]),''],records.map((r,i)=>[stamp(r),situations[r.c],outcomes[r.message]??'–',supports[r.support]?.[0]??'–',supports[r.next]?.[0]??'–',val(r[key]),...(showCounts?[interval(r,type)]:[]),toy?'Example':'<div class="row"><button data-edit-log="'+i+'">Edit</button><button data-remove="'+i+'">Remove</button></div>'])));
  $('journal').querySelectorAll('[data-edit-log]').forEach(btn=>btn.onclick=()=>openForm(null,records[+btn.dataset.editLog]));
  $('journal').querySelectorAll('[data-remove]').forEach(btn=>btn.onclick=()=>{
   const r=records[+btn.dataset.remove];log.splice(log.indexOf(r),1);render();
@@ -206,7 +208,7 @@ function openForm(audioCounts=null,row=null,take=null){
  const now=new Date(),n=row?.n||pending?.n;
  $('entry').reset();$('entryError').textContent='';$('moreRatings').open=!!row;$('legacyDiscomfort').hidden=row?.discomfort==null;$('avoid').value=row?.avoid??'';
  $('formHeading').textContent=row?'Edit check-in':n?'Add this recording':'Quick check-in';
- $('recordSummary').textContent=n?n+' scored windows. Only summary counts will be added from the recording.':'No audio needed. Choose at least one answer that matters to you.';
+ $('recordSummary').textContent=n?n+' scored windows. Only summary counts from the recording are exported.':'No audio needed. Choose at least one answer that matters to you.';
  $('submitEntry').textContent=row?'Save changes':'Add to journal';
  $('when').value=row?.date??new Date(+now-now.getTimezoneOffset()*60000).toISOString().slice(0,16);
  $('situation').value=row?.c??((pending&&$('track').dataset.situation)||$('trackContext').value||0);
@@ -238,6 +240,7 @@ function commitEntry(scored=null){
  let row;
  try{row=clean(data)}catch{$('entryError').textContent='Choose at least one response or rating and check the date.';return}
  if(log.some(r=>r!==editing&&JSON.stringify(r)===JSON.stringify(row))){$('entryError').textContent='This entry already exists. Check the time.';return}
+ speechPatterns.remember(row,scored||editing||pending);
  if(editing){log[log.indexOf(editing)]=row;if(used?.row===editing)used.row=row}
  else {log.push(row);if(pending){used={audio:audio.src,row};restoreCounts()}}
  if(toy)restoreCounts();
@@ -259,6 +262,8 @@ window.addEventListener('beforeprint',()=>{
      const copy=chart.cloneNode(true),caption=document.createElement('strong');
      caption.textContent=$('plotMeasure').selectedOptions[0].textContent;
      copy.querySelector('select').replaceWith(caption);
+     copy.querySelector('linearGradient').id='spWashPrint';
+     copy.querySelector('polygon').setAttribute('fill','url(#spWashPrint)');
      $('printReport').querySelector('h2').before(copy)
    }
  }

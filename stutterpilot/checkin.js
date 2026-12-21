@@ -1,6 +1,6 @@
 'use strict';
 const checkIn=(()=>{
- const {situations,rate,ratings,outcomes}=speechJournal;
+ const {situations,rate,canCompare,ratings,outcomes}=speechJournal;
  const points=[6,10,18,28,12,32,56,78,42,24,48,68,100,76,32,54,80,58,34,18,26,44,24,10,4];
  $('voiceArt').innerHTML=points.map((h,i)=>'<path d="M'+(12+9*i)+' '+(57-h/2)+'v'+h+'"/>').join('');
  let file=null,src=null,job=null,metric='marks',focusRow=null;
@@ -66,7 +66,59 @@ const checkIn=(()=>{
  }
  const fmt=v=>v.toFixed(1).replace(/\.0$/,'');
  const stamp=r=>r.date.replace('T',' · ');
- const pct=r=>r.n?fmt(rate(r,0))+'%':'–';
+ function sections(r){
+   const windows=speechPatterns.timeline(r);
+   const detail=names.map((name,i)=>{
+     const k=r.counts[i+1];
+     return '<div><span>'+name+'</span><span class="typeDots" aria-hidden="true">'+Array.from({length:r.n},(_,j)=>'<i'+(j<k?' class="hit"':'')+'></i>').join('')+'</span><b>'+k+' / '+r.n+'</b></div>'
+   }).join('');
+   let strip='';
+   if(windows){
+     const match=windows.findIndex(f=>f?.slice(0,4).some(Boolean));
+     const filler=windows.findIndex(f=>f?.[4]);
+     const first=match>=0?match:filler>=0?filler:windows.findIndex(Boolean);
+     const cells=windows.map((f,i)=>{
+       const hit=f?.slice(0,4).some(Boolean);
+       const range=i*3+'–'+(i+1)*3+' s';
+       const info=!f?'Unscored':names.filter((_,j)=>f[j]).join(' · ')||'No flags';
+       const label=range+' · '+info;
+       return '<button type="button" class="'+(!f?'skip':hit?'hit':f[4]?'filler':'clear')+'" aria-pressed="'+(i===first)+'" aria-label="'+label+'" title="'+label+'"><span>'+(hit?'◆ ':!f?'– ':f[4]?'◇ ':'')+range+'</span></button>'
+     });
+     strip='<div class="sectionMap"><div class="mapHead"><b>Recording timeline</b><small>Select a 3-second section for details</small></div><div class="sectionTiles">'+cells.join('')+'</div><div class="tileInfo" aria-live="polite"></div></div>'
+   }
+   if(windows&&windows.length>1){
+     const key=[r.counts[0]?'◆ Flagged':'',windows.some(f=>f?.[4]&&!f.slice(0,4).some(Boolean))?'◇ Interjection only':'',windows.includes(null)?'– Unscored':''].filter(Boolean);
+     if(key.length)strip+='<small>'+key.join(' · ')+'</small>'
+   }
+   return strip+'<details class="countsBreak"'+(!windows&&!canCompare(r)?' open':'')+'><summary>Flagged sections by type</summary>'+detail+'<p>Counts can overlap. Interjections alone are excluded from the total.</p></details>'
+ }
+ function trend(list,marks,value,unit){
+   const points=list.map((a,i)=>({
+     x:600*(i+.5)/list.length,y:100-value(a)*(marks?1:10),
+     label:fmt(value(a))+unit,
+     detail:situations[a.c]+' · '+stamp(a)+' · '+(marks?a.counts[0]+' of '+a.n+' flagged · ':'')+fmt(value(a))+unit
+   }));
+   const line=points.map(p=>p.x+','+p.y).join(' ');
+   const grid=[0,50,100].map(y=>'<span class="gridTick" style="top:'+y+'%"><span>'+(marks?(100-y)+'%':(100-y)/10)+'</span></span>').join('');
+   const art='<svg aria-hidden="true" viewBox="0 0 600 100" preserveAspectRatio="none"><defs><linearGradient id="spWash" x1="0" x2="0" y1="0" y2="1"><stop stop-color="currentColor" stop-opacity=".22"/><stop offset="1" stop-color="currentColor" stop-opacity=".02"/></linearGradient></defs><polygon points="'+points[0].x+',100 '+line+' '+points.at(-1).x+',100" fill="url(#spWash)"/><polyline points="'+line+'" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>';
+   const dots=points.map(({x,y,label,detail},i)=>{
+     const a=list[i];
+     return '<button type="button" class="plotItem" style="left:'+x/6+'%;width:'+100/list.length+'%;--pos:'+y+'%" aria-pressed="'+(i===list.length-1)+'" aria-label="'+detail+'"><b>'+label+'</b><i></i><span>'+a.date.slice(5,10).replace("-","/")+'<em>'+situations[a.c]+'</em></span></button>'
+   }).join('');
+   return '<div class="plotFrame"><div class="sparkPlot">'+grid+art+dots+'</div></div><div class="pointInfo" aria-live="polite">'+points.at(-1).detail+'</div>'
+ }
+ function connect(box,selector,output){
+   const buttons=box.querySelectorAll(selector);
+   for(const b of buttons){
+     const select=()=>{
+       buttons.forEach(el=>el.setAttribute('aria-pressed',el===b));
+       box.querySelector(output).textContent=b.getAttribute('aria-label')
+     };
+     b.onclick=select;
+     if(b.getAttribute('aria-pressed')==='true')select()
+   }
+ }
+
  function draw(all,toy,show){
    const records=all.slice().sort((a,b)=>a.date.localeCompare(b.date));
    const recent=records.at(-1),box=$('checkResult');
@@ -78,7 +130,7 @@ const checkIn=(()=>{
    $('summaryPrint').hidden=!recent;
    $('recordAction').textContent=recent?'Record another situation':'Record my voice';
    $('captureTitle').textContent=recent?'Add another recording':'Record a moment of speech';
-   $('captureIntro').textContent=recent?'Try a different situation or revisit one you’ve recorded before.':'Speak for 3–60 seconds in English. Then choose the situation and describe how speaking felt.';
+   $('captureIntro').textContent=recent?'Try a different situation or revisit one you’ve recorded before.':'Speak in English for 3–60 seconds. Aim for at least 15 seconds to compare recordings.';
    box.hidden=!recent;box.replaceChildren();
    if(!recent){focusRow=null;metric='marks';return}
    const r=records.includes(focusRow)&&!toy?focusRow:recent;
@@ -88,25 +140,34 @@ const checkIn=(()=>{
    const summary=values.map(([k,v])=>'<div><span>'+k+'</span><b>'+v+'</b></div>').join('');
    const title=toy?'Example · fictional entries':r===recent?'Latest check-in':'Selected check-in';
    let html='<div class="nowRow"><div><div class="kicker">'+title+'</div><h2>'+situations[r.c]+'</h2><small>'+stamp(r)+'</small></div>';
-   if(show&&r.n)html+='<div class="nowRate"><b>'+pct(r)+'</b><span>'+r.counts[0]+' of '+r.n+' three-second sections flagged</span></div>';
+   if(show&&r.n){
+     const count='Sections flagged · '+r.counts[0]+' of '+r.n;
+     if(canCompare(r))html+='<div class="nowRate"><b>'+fmt(rate(r,0))+'%</b><span>'+count+' · 3 seconds each</span></div>';
+     else html+='<div class="shortResult"><b>'+(r.counts[0]?'Possible stuttering detected':r.counts[5]?'Only interjections flagged':'No sections flagged')+'</b><span>'+count+' · '+r.n*3+' s analyzed</span></div>';
+   }
    html+='</div>';
+   if(show&&r.n){
+     if(!canCompare(r))html+='<p class="shortTip">Try recording for at least 15 seconds. We show a percentage once the model can score five sections.</p>';
+     html+=sections(r)
+   }
    if(values.length)html+='<div class="answers">'+summary+'</div>';
-   if(show&&r.n)html+='<details class="countsBreak"><summary>Which events did the model flag?</summary>'+names.map((n,i)=>'<div><span>'+n+'</span><b>'+r.counts[i+1]+' / '+r.n+'</b></div>').join('')+'<p>Each scored section lasts three seconds. Multiple flags can overlap. Interjections alone are excluded from the total.</p></details>';
-   const choices=[...(show?[['marks','Flagged sections']]:[]),...Object.entries(ratings)].filter(([k])=>records.filter(a=>k==='marks'?a.n:a[k]!=null).length>1);
+   const choices=[...(show?[['marks','Flagged sections']]:[]),...Object.entries(ratings)].filter(([k])=>records.filter(a=>k==='marks'?canCompare(a):a[k]!=null).length>1);
    if(choices.length){
      if(!choices.some(([k])=>k===metric))metric=choices[0][0];
      const marks=metric==='marks',unit=marks?'%':'/10';
-     const usable=records.filter(a=>marks?a.n:a[metric]!=null),list=usable.slice(-6);
+     const usable=records.filter(a=>marks?canCompare(a):a[metric]!=null),list=usable.slice(-6);
      const value=a=>marks?rate(a,0):a[metric];
      const [before,after]=list.slice(-2),diff=value(after)-value(before);
      const delta=diff===0?'No difference':(diff>0?'+':'−')+fmt(Math.abs(diff))+(marks?' percentage points':' points');
      html+='<div class="changePlot"><div class="row between"><h3>How it changed</h3><select aria-label="Chart measure" id="plotMeasure">'+choices.map(([k,v])=>'<option value="'+k+'" '+(metric===k?'selected':'')+'>'+v+'</option>').join('')+'</select></div>';
      html+='<p class="changeTxt"><b>'+delta+'</b> · '+situations[before.c]+' → '+situations[after.c]+' (last two)</p>';
-     html+='<div class="plotRows">'+list.map((a,i)=>'<div class="plotItem"><div><strong>'+situations[a.c]+'</strong><small>'+stamp(a)+'</small></div><div class="meterBar"><i style="width:'+Math.min(100,value(a)*(marks?1:10))+'%"></i></div><b>'+fmt(value(a))+unit+'</b></div>').join('')+'</div>';
-     html+='<small>Oldest to newest · '+list.length+' of '+usable.length+' entries with this measure. '+(marks?'Each bar shows the share of scored three-second sections flagged.':'Each bar shows your rating from 0 to 10.')+'</small></div>'
-   }else html+='<p class="secondHint">Add another recording or repeat a rating to see a chart here.</p>';
-   if(show&&records.some(a=>a.n))html+='<p class="rateNote">Flags can be wrong, especially in short recordings. They describe sections of speech. They cannot tell you the number of stutters or your clinical severity.</p>';
+     html+=trend(list,marks,value,unit);
+     html+='<small><span class="tapHint">Tap a point for details. </span>Showing the latest '+list.length+' of '+usable.length+' entries with this measure, oldest first. '+(marks?'Rates use recordings with at least five scored sections each.':'Ratings run from 0 to 10.')+'</small></div>'
+   }else html+='<p class="secondHint">'+(show&&records.some(a=>a.n)?'To chart changes, save two recordings with at least five scored sections each or answer the same rating twice.':'Repeat a rating to see how it changes.')+'</p>';
+   if(show&&records.some(a=>a.n))html+='<p class="rateNote">The model can miss or misidentify patterns. Flags describe sections of speech and cannot measure severity or count individual stutters.</p>';
    box.innerHTML=html;
+   connect(box,'.sectionTiles button','.tileInfo');
+   connect(box,'.plotItem','.pointInfo');
    if($('plotMeasure'))$('plotMeasure').onchange=e=>{metric=e.target.value;draw(all,toy,show);$('plotMeasure').focus({preventScroll:true})}
  }
  return {draw,attach,score,reset,hasFile:()=>!!file,focus:r=>{focusRow=r;metric='marks'}}
