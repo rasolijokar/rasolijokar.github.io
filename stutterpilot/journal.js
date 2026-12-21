@@ -5,7 +5,7 @@ const types=['Any of four · excludes interjection',...names];
 const options=labels=>labels.map((v,i)=>'<option value="'+i+'">'+v+'</option>').join('');
 const optional='<option value="">Skip this question</option>';
 const ordered=order.map(i=>'<option value="'+i+'">'+situations[i]+'</option>').join('');
-$('situation').innerHTML=ordered;
+$('situation').innerHTML='<option value="">Choose a situation</option>'+ordered;
 for(const id of ['recSituation','fileSituation'])$(id).innerHTML='<option value="">Choose now or when saving</option>'+ordered;
 let period='situation';
 $('byPeriod').onclick=e=>{
@@ -40,7 +40,7 @@ function updateWords(){
  $('charCount').textContent=editor.value.length+' / 200';
  $('showWords').disabled=$('copyWords').disabled=!text;
 }
-editor.oninput=()=>{updateWords();changed();$('saveLog').disabled=toy||(!log.length&&!editor.value.trim())};
+editor.oninput=()=>{updateWords();changed();$('saveLog').hidden=toy||(!log.length&&!editor.value.trim());$('saveLog').disabled=toy||(!log.length&&!editor.value.trim())};
 $('wish').onchange=updateWords;updateWords();
 $('showWords').onclick=()=>{$('publicWords').textContent=$('words').textContent;$('showCard').showModal()};
 $('copyWords').onclick=async()=>{
@@ -51,8 +51,8 @@ const demo=[
  [1,0,12,[4,1,2,1,1,3],4,5,2,8,0,0],[2,1,10,[6,2,3,0,3,2],8,7,6,5,1,9],
  [3,2,14,[2,0,1,0,1,1],3,2,2,7,0,3],[5,0,15,[5,2,1,2,2,3],6,4,3,6,1,2],
  [7,1,18,[7,3,2,2,2,4],5,4,3,9,0,5],[9,0,16,[3,1,0,1,1,6],7,3,5,5,1,9],
- [11,0,12,[6,2,1,2,2,1],4,7,2,9,0,0]
-].map(([d,c,n,counts,effort,perception,discomfort,satisfaction,message,support])=>clean({date:'2026-12-'+String(d).padStart(2,'0')+'T10:00',c,n,counts,effort,perception,discomfort,satisfaction,message,support,next:d===11?0:null}));
+ [11,10,12,[6,2,1,2,2,1],4,7,2,9,0,0]
+].map(([d,c,n,counts,effort,perception,comfort,satisfaction,message,support])=>clean({date:'2026-12-'+String(d).padStart(2,'0')+'T10:00',c,n,counts,effort,perception,comfort,satisfaction,message,support,next:d===11?0:null}));
 window.refreshCounts=()=>{
  const info=speechPatterns.summarize(rows,cuts),c=$('track').dataset.situation;
  const personalUpload=custom&&$('track').dataset.demo!=='true';
@@ -162,7 +162,7 @@ function render(){
  for(const opt of $('measure').options)opt.disabled=!records.some(r=>r[opt.value]!=null);
  const summary=stats(records,type,key);
  $('historyBox').hidden=!records.length;
- const available=toy?demo:log;
+ const available=toy?demo:log;checkIn.draw(available,toy,detector.checked);
  $('measure').querySelector('[value="discomfort"]').hidden=!available.some(r=>r.discomfort!=null);
  if(key==='discomfort'&&!available.some(r=>r.discomfort!=null)){$('measure').value='satisfaction';return render()}
  $('showCounts').parentElement.hidden=!available.some(r=>r.n);
@@ -196,10 +196,15 @@ function render(){
   $('importStatus').textContent='Removed one entry. ';let undo=document.createElement('button');undo.textContent='Undo';undo.onclick=()=>{log.push(r);$('importStatus').replaceChildren();render()};$('importStatus').append(undo)
  })
 }
-function openForm(audioCounts=null,row=null){
+window.startCheckIn=take=>{
+ if(take.size>25000000||!take.size){$('captureError').textContent='Please choose a nonempty audio file under 25 MB.';return}
+ audio.pause();openForm(null,null,take)
+};
+function openForm(audioCounts=null,row=null,take=null){
+ checkIn.reset();
  pending=audioCounts;editing=row;
  const now=new Date(),n=row?.n||pending?.n;
- $('entry').reset();$('entryError').textContent='';$('moreRatings').open=!!(row||audioCounts);$('legacyDiscomfort').hidden=row?.discomfort==null;$('avoid').value=row?.avoid??'';
+ $('entry').reset();$('entryError').textContent='';$('moreRatings').open=!!row;$('legacyDiscomfort').hidden=row?.discomfort==null;$('avoid').value=row?.avoid??'';
  $('formHeading').textContent=row?'Edit check-in':n?'Add this recording':'Quick check-in';
  $('recordSummary').textContent=n?n+' scored windows. Only summary counts will be added from the recording.':'No audio needed. Choose at least one answer that matters to you.';
  $('submitEntry').textContent=row?'Save changes':'Add to journal';
@@ -207,7 +212,7 @@ function openForm(audioCounts=null,row=null){
  $('situation').value=row?.c??((pending&&$('track').dataset.situation)||$('trackContext').value||0);
  for(const k of Object.keys(ratings))$(k).value=row?.[k]??'';
  $('entry').elements.namedItem('message').value=String(row?.message??'');$('helped').value=row?.support??'';$('nextWish').value=row?.next??'';
- $('logBox').showModal();$('logBox').scrollTop=0
+ if(take)checkIn.attach(take);$('logBox').showModal();$('logBox').scrollTop=0
 }
 $('quick').onclick=()=>openForm();
 $('track').onclick=()=>{
@@ -220,29 +225,47 @@ $('track').onclick=()=>{
 const numberOrNull=v=>v===''?null:+v;
 $('entry').onsubmit=e=>{
  e.preventDefault();
+ if(!checkIn.hasFile())return commitEntry();
+ if(log.length>=500){$('entryError').textContent='This journal has reached 500 entries. Export it before starting another.';return}
+ $('entryError').textContent='';
+ checkIn.score(info=>commitEntry(info))
+};
+$('onlyAnswers').onclick=()=>{if($('entry').reportValidity())commitEntry()};
+function commitEntry(scored=null){
  if(!editing&&log.length>=500){$('entryError').textContent='This journal has reached 500 entries. Export it before starting another.';return}
- let data={avoid:numberOrNull($('avoid').value),date:$('when').value,c:+$('situation').value,n:editing?.n??pending?.n??null,counts:editing?.counts??pending?.counts??null,message:numberOrNull($('entry').elements.namedItem('message').value),support:numberOrNull($('helped').value),next:numberOrNull($('nextWish').value)};
+ let data={avoid:numberOrNull($('avoid').value),date:$('when').value,c:+$('situation').value,n:scored?.n??editing?.n??pending?.n??null,counts:scored?.counts??editing?.counts??pending?.counts??null,message:numberOrNull($('entry').elements.namedItem('message').value),support:numberOrNull($('helped').value),next:numberOrNull($('nextWish').value)};
  for(const k of Object.keys(ratings))data[k]=numberOrNull($(k).value);
  let row;
  try{row=clean(data)}catch{$('entryError').textContent='Choose at least one response or rating and check the date.';return}
  if(log.some(r=>r!==editing&&JSON.stringify(r)===JSON.stringify(row))){$('entryError').textContent='This entry already exists. Check the time.';return}
  if(editing){log[log.indexOf(editing)]=row;if(used?.row===editing)used.row=row}
  else {log.push(row);if(pending){used={audio:audio.src,row};restoreCounts()}}
- $('logBox').close();toy=false;$('trackContext').value='';$('importStatus').textContent=(editing?'Updated.':'Added.')+' Export your journal to keep this change.';render();location.hash='tracker';
- $('logTools').scrollIntoView({block:'start'})
+ if(toy)restoreCounts();
+ checkIn.focus(row);checkIn.reset();$('logBox').close();toy=false;$('trackContext').value='';
+ $('importStatus').textContent=editing?'Updated.':'';$('advancedLog').open=false;render();location.hash='tracker';
+ requestAnimationFrame(()=>{if(location.hash==='#tracker'){$('checkResult').focus({preventScroll:true});$('checkResult').scrollIntoView({block:'start'})}})
 };
-$('toy').onclick=()=>{toy=!toy;if(toy)detector.checked=true;else restoreCounts();$('trackContext').value='';$('importStatus').replaceChildren();render();if(toy)$('logTools').scrollIntoView({block:'start'});else window.scrollTo(0,0)};
+$('toy').onclick=()=>{toy=!toy;if(toy)detector.checked=true;else restoreCounts();$('trackContext').value='';$('importStatus').replaceChildren();render();$('advancedLog').open=false;window.scrollTo(0,0)};
 $('measure').onchange=$('trackContext').onchange=$('trackType').onchange=render;
 $('summaryPrint').onclick=()=>window.print();
 window.addEventListener('beforeprint',()=>{
  if($('tracker').hidden)return;
  const c=$('trackContext').value,key=$('measure').value,type=+$('trackType').value;
  const rs=(toy?demo:log).filter(r=>!c||r.c===+c).sort((a,b)=>a.date.localeCompare(b.date));
- if(rs.length)speechPatterns.report(rs,period,key,type,types[type],detector.checked&&rs.some(r=>r.n),toy)
+ if(rs.length){
+   speechPatterns.report(rs,period,key,type,types[type],detector.checked&&rs.some(r=>r.n),toy);
+   const chart=$('checkResult').querySelector('.changePlot');
+   if(chart&&!c){
+     const copy=chart.cloneNode(true),caption=document.createElement('strong');
+     caption.textContent=$('plotMeasure').selectedOptions[0].textContent;
+     copy.querySelector('select').replaceWith(caption);
+     $('printReport').querySelector('h2').before(copy)
+   }
+ }
 });
 $('saveLog').onclick=()=>{
  let b=new Blob([JSON.stringify({format:'SP-log-v3',model:'v3',contexts:situations,types,listenerMessage:editor.value,sessions:log},null,2)],{type:'application/json'});
- let a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='StutterPilot_Log.json';a.click();savedNow();setTimeout(()=>URL.revokeObjectURL(a.href),1500)
+ let a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='StutterPilot_Log.json';a.click();savedNow();$('importStatus').textContent='Check that StutterPilot_Log.json downloaded. Keep the file private.';setTimeout(()=>URL.revokeObjectURL(a.href),1500)
 };
 $('importLog').onclick=()=>{$('readLog').value='';$('readLog').click()};
 $('readLog').onchange=async e=>{
@@ -257,7 +280,7 @@ $('readLog').onchange=async e=>{
    const cleanImport=!log.length&&!editor.value;
    log=merged;
    if(message){editor.value=message;$('wish').value='write';updateWords()}
-   if(cleanImport)savedNow();
+   if(cleanImport)savedNow();checkIn.focus(null);
    toy=false;$('trackContext').value='';$('importStatus').textContent='Log merged. Identical rows are shown once.';render()
  }catch{$('importStatus').textContent='Choose a valid StutterPilot log for this model. The combined limit is 500 entries.'}
 };

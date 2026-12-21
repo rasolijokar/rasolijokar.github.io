@@ -138,9 +138,16 @@ function pcmFile(data,n,rate){
  let p=0;for(let x of data)for(let y of x)if(p<n)v.setInt16(44+2*p++,Math.max(-1,Math.min(1,y))*32767,true);
  return new File([a],'Voice sample.wav',{type:'audio/wav'})
 }
-$('mic').onclick=()=>{
+let fromDiary=false;
+$('mic').onclick=()=>startCapture(false);
+$('journalMic').onclick=()=>startCapture(true);
+function startCapture(diary){
+ fromDiary=diary;
+ $('recSituation').parentElement.hidden=diary;
+ $('recBox').classList.toggle('fromDiary',diary);
+ $('recBox').querySelector('h2').textContent=diary?'Record your voice':'Record English speech';
  audio.pause();discard();$('recSituation').value='';$('recBox').showModal();$('recClock').textContent='00:00';$('begin').hidden=false;$('begin').disabled=false;$('begin').textContent='Start recording';$('useRec').hidden=$('finish').hidden=true;
- $('recState').textContent='Record for 3 to 60 seconds. Listen back before running the model.'
+ $('recState').textContent='Record for 3 to 60 seconds. Listen back before running the model.';if(diary)$('begin').click()
 };
 $('recBox').onclose=discard;
 window.addEventListener('pagehide',discard);
@@ -169,7 +176,9 @@ $('begin').onclick=async()=>{
 $('finish').onclick=()=>{
  if(!ctx)return;let rate=ctx.sampleRate;cleanup();$('begin').disabled=false;$('begin').hidden=false;$('begin').textContent='Record again';$('finish').hidden=true;
  if(framesIn<rate*3){$('recState').textContent='That sample was shorter than 3 seconds. Try again.';parts=[];return}
- wav=pcmFile(parts,Math.min(framesIn,60*rate),rate);parts=[];previewURL=URL.createObjectURL(wav);$('preview').src=previewURL;$('preview').hidden=false;
+ wav=pcmFile(parts,Math.min(framesIn,60*rate),rate);parts=[];
+ if(fromDiary){let take=wav;$('recBox').close();window.startCheckIn(take);return}
+ previewURL=URL.createObjectURL(wav);$('preview').src=previewURL;$('preview').hidden=false;
  $('recState').textContent='Listen back. Use recording opens the analysis options.';$('useRec').hidden=false
 };
 $('useRec').onclick=()=>{let copy=wav;$('recBox').close();$('pick').click();$('fileSituation').value=$('recSituation').value;choose(copy)};

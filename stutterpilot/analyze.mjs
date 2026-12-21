@@ -51,6 +51,7 @@ self.onmessage=async e=>{
  }
  await detector.release();detector=null;
  postMessage({scores:rows});
+ if(e.data.detectionOnly)return;
  let b=await weights(1),encoder=await session('listen','whisper.bin',b),decoder=await session('decode','whisper.bin',b);b=null;
  let {lex,skip}=await (await fetch('./vocab.json')).json();
  for(let i=0;i<count;i++){

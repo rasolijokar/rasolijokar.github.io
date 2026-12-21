@@ -1,0 +1,96 @@
+#tracker{max-width:920px;margin:0 auto;padding:18px 0 40px}
+#tracker .checkHead,#tracker .nowRow,#recordPanel,#steps,#steps>div{display:flex;align-items:center;justify-content:space-between;gap:16px}
+#tracker .checkHead{margin:18px 0 26px}
+#tracker h1{font-size:clamp(2rem,4.2vw,3.45rem);line-height:1.12;letter-spacing:-.06em}
+#tracker h1 span,#tracker .nowRate b{color:var(--accent)}
+#recordPanel{border-radius:24px;padding:32px 36px;background:var(--light)}
+#recordPanel h2{margin:0}
+#recordPanel p{font-size:1rem;max-width:470px;margin:10px 0 22px;color:var(--dim)}
+#voiceArt{width:27%;flex-shrink:0;color:var(--accent)}
+#tracker #journalMic{padding:14px 20px;display:inline-flex;gap:10px;align-items:center;background:#00686d;color:white;font-size:1rem;border:0}
+#tracker #journalMic:hover{background:#03484c}
+#tracker #journalPick{min-height:48px;background:var(--card);padding:12px 18px}
+#tracker #recordPanel .row,#logActions,#tracker .changePlot .row{flex-wrap:wrap}
+#tracker #captureNote,#tracker #importStatus,#tracker #dirtyNote,#checkResult small,#tracker .rateNote{font-size:.84rem;color:var(--dim);line-height:1.6}
+#tracker #captureNote{margin:12px 2px 25px}
+#tracker #captureError:not(:empty){margin:10px 0;font-weight:650}
+#tracker #steps{padding:12px 0 26px;border-bottom:1px solid var(--line);gap:12px}
+#steps>div{gap:9px;font-size:.92rem;font-weight:650}
+#steps b{background:var(--mist);color:var(--accent);font-size:.88rem;border-radius:50%;width:31px;height:31px;display:grid;place-items:center;flex-shrink:0}
+#logActions{margin:19px 0 0;gap:10px}
+#tracker #logActions button,#tracker #toy{color:var(--accent);font-size:.87rem;white-space:normal}
+#tracker #dirtyNote:not([hidden]){display:block;padding:10px 14px;background:var(--light);border-radius:12px}
+#tracker #importStatus:empty{display:none}
+#tracker .journalInfo{margin:18px 0 0;padding:16px 19px;box-shadow:none}
+#advancedLog>summary,#extraTools>summary{cursor:pointer;font-weight:670;color:var(--ink)}
+#advancedLog[open]>summary{margin-bottom:24px}
+#tracker #checkResult{border:1px solid var(--line);border-radius:22px;padding:26px 30px;outline:none;scroll-margin-top:95px}
+#checkResult h2{margin:5px 0}
+.nowRate{text-align:right;display:grid}
+.nowRate b{font-size:2.6rem;letter-spacing:-.055em;line-height:1.2}
+.nowRate span,.answers span,.countsBreak,.countsBreak p,#checkResult .secondHint{font-size:.9rem;color:var(--dim)}
+.answers{display:flex;gap:14px 22px;flex-wrap:wrap;margin-top:18px}
+.answers div{display:grid;gap:5px}
+.answers b{font-size:1rem}
+.countsBreak{margin-top:16px;max-width:500px}
+.countsBreak summary{color:var(--accent);cursor:pointer;font-weight:650}
+.countsBreak>div{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)}
+#tracker .rateNote{margin:12px 0 0}
+#tracker .changePlot,#tracker .secondHint{border-top:1px solid var(--line);margin:20px 0 0;padding-top:18px}
+#tracker .changePlot h3{font-size:1.25rem;letter-spacing:-.04em}
+#tracker .changeTxt{font-size:.95rem;margin:10px 0 20px}
+#tracker .changeTxt b{color:var(--accent)}
+.plotItem{display:grid;grid-template-columns:170px 1fr 70px;gap:15px;align-items:center;margin:15px 0;font-size:.94rem}
+.plotItem>div:first-child{display:grid}
+.plotItem>b{text-align:right;font-variant-numeric:tabular-nums}
+.meterBar{height:16px;background:var(--mist);border-radius:8px;overflow:hidden}
+.meterBar i{display:block;height:100%;background:var(--accent);border-radius:8px}
+#logBox{width:min(620px,94vw)}
+#entry #questions{min-width:0;margin:0}
+#logBox #takePlayback{max-width:100%;height:40px;width:100%}
+#logBox .fields label,#entry #questions>label,#entry #moreRatings label{display:grid;gap:5px;font-size:.93rem;margin:10px 0;font-weight:650}
+#logBox #questions select,#entry #when{font-weight:500;min-width:0}
+#entry .fields{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:10px}
+#logBox #entry .entryFoot{display:grid;gap:5px;margin-bottom:0}
+#logBox #submitEntry{width:100%;font-size:1rem;padding:13px}
+#entryError:empty,#runNote:empty,#recBox.fromDiary .sourceContext{display:none!important}
+#runNote{color:var(--accent);font-size:.95rem;font-weight:650}
+#recordPanel .row{margin:0}
+#tracker #checkResult .kicker{letter-spacing:.08em}
+@media(max-width:720px){
+ #voiceArt{display:none}
+ #tracker #steps{flex-direction:column;align-items:flex-start;gap:8px}
+ #recordPanel{padding:22px}
+ #tracker .checkHead{gap:9px;margin:8px 0 18px}
+ #tracker #toy{max-width:110px;padding:9px}
+ #tracker #checkResult{padding:18px;scroll-margin-top:125px}
+ #tracker .nowRow{align-items:flex-start;flex-wrap:wrap;gap:9px}
+ .nowRate{text-align:left}
+ .plotItem{grid-template-columns:1fr auto;gap:6px}
+ .meterBar{grid-area:2/1/3/3}
+ .plotItem>div:first-child{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px}
+ #entry .fields{display:flex;flex-direction:column-reverse;gap:0}
+ #entry .fields label{max-width:100%}
+ #tracker #journalMic,#tracker #journalPick{width:100%;justify-content:center}
+ #tracker .journalInfo{padding:14px}
+}
+@media print{#tracker{display:none!important}}
+#recordPanel.compact{margin-top:15px;padding:15px 20px}
+#recordPanel.compact :is(#voiceArt,#captureIntro,#captureTitle){display:none}
+#recordPanel.compact .checkLead{width:100%}
+#recordPanel.compact .row{justify-content:center}
+#logBox #entry .entryFoot{bottom:-25px;padding-bottom:15px}
+#logBox .entryFoot button[hidden]{display:none!important}
+@media(max-width:800px){#logBox #entry .entryFoot{bottom:-18px}}
+#logBox .scoreFields{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;margin-block:12px}
+#logBox .scoreFields label{display:flex;flex-direction:column;justify-content:space-between;margin:0;font-weight:650;font-size:.93rem}
+#logBox #entry select,#tracker select{appearance:auto;background-image:none;padding-right:6px}
+#logBox #entry .scoreFields select{font-size:16px;min-height:41px}
+@media(max-width:540px){#logBox .scoreFields{grid-template-columns:1fr}}
+@media print{
+ #printReport .changePlot{break-inside:avoid}
+ #printReport .meterBar{background:#edf2f6;print-color-adjust:exact;-webkit-print-color-adjust:exact;height:10pt}
+ #printReport .meterBar i{background:#00686d}
+ #printReport .plotItem{font-size:9pt;margin:6pt 0}
+ #printReport .plotItem small{margin-left:0}
+}
