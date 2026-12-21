@@ -11,7 +11,7 @@ const speechJournal=(()=>{
    ['A clear turn to speak','I’d like a turn to share my thoughts. Could you leave a little space for me to join in?'],
    ['A patient phone listener','I’m still here if you hear a pause. Please stay on the line and give me time to answer.'],
    ['A choice of how to respond','I’d like the option to type part of my answer or follow up in writing.'],
-   ['Something else',null],['Nothing in particular',null],['Not sure',null]
+   ['Something else',null],['Nothing in particular',null],['Not sure',null],['Disclose stuttering (optional)','I stutter. Please give me time to finish.']
  ];
  const index=(x,list)=>Number.isInteger(x)&&x>=0&&x<list.length;
  function clean(r,legacy=false){
@@ -37,7 +37,7 @@ const speechJournal=(()=>{
    return row
  }
  function merge(log,file){
-   if(!file||!['SP-log-v1','SP-log-v2'].includes(file.format)||file.model!=='v3'||!Array.isArray(file.sessions)||!file.sessions.length||file.sessions.length>500)throw Error();
+   if(!file||!['SP-log-v1','SP-log-v2'].includes(file.format)||file.model!=='v3'||!Array.isArray(file.sessions)||(!file.sessions.length&&!personal(file))||file.sessions.length>500)throw Error();
    let m=new Map(log.map(r=>[JSON.stringify(r),r]));
    for(const raw of file.sessions){
      let row=clean(raw,file.format==='SP-log-v1'),key=JSON.stringify(row);if(!m.has(key))m.set(key,row)
@@ -56,6 +56,40 @@ const speechJournal=(()=>{
    const rated=records.filter(r=>r[key]!=null);
    return {scored,avg,sd,reported,voiced,moments,rated,averageRating:mean(rated.map(r=>r[key]))}
  }
- return {clean,merge,stats,rate,situations,ratings,outcomes,supports}
+
+ const order=[0,9,1,6,7,8,3,2,4,5];
+ function personal(file){
+   const value=file.listenerMessage??'';
+   if(typeof value!=='string'||value.length>200)throw Error('Invalid message');
+   return value
+ }
+ function wilson(k,n){
+   if(!Number.isInteger(n)||n<1||!Number.isInteger(k)||k<0||k>n)throw RangeError('Invalid counts');
+   const z=1.959963984540054,p=k/n,d=1+z*z/n;
+   const center=(p+z*z/(2*n))/d,half=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n))/d;
+   return [k===0?0:100*(center-half),k===n?100:100*(center+half)]
+ }
+ function pairRule(x,y,type){
+   if(!x.n||!y.n||rate(x,type)===rate(y,type))return '';
+   const a=wilson(x.counts[type],x.n),b=wilson(y.counts[type],y.n);
+   if(a[0]<=b[1]&&b[0]<=a[1])return 'overlap';
+   return x.satisfaction!=null&&y.satisfaction!=null&&
+     (rate(x,type)-rate(y,type))*(x.satisfaction-y.satisfaction)>0?'concordant':''
+ }
+ // Exact binomial quantiles and absolute differences under independent sampling.
+ function sampling(p,n,m){
+   if(!(p>=.05&&p<=.6)||!Number.isInteger(n)||n<5||n>20||!Number.isInteger(m)||m<1||m>30)throw RangeError();
+   function pmf(k){
+     const a=[(1-p)**k];
+     for(let i=1;i<=k;i++)a[i]=a[i-1]*(k-i+1)/i*p/(1-p);
+     return a
+   }
+   function quantile(a,q){let s=0;return a.findIndex(v=>(s+=v)>=q-1e-12)}
+   const limits=a=>[quantile(a,.025),quantile(a,.975)];
+   const one=pmf(n),diff=Array(n+1).fill(0);
+   one.forEach((a,i)=>one.forEach((b,j)=>diff[Math.abs(i-j)]+=a*b));
+   return {one:limits(one),pooled:limits(pmf(n*m)),gap:1+quantile(diff,.95)}
+ }
+ return {order,wilson,pairRule,personal,sampling,clean,merge,stats,rate,situations,ratings,outcomes,supports}
 })();
 if(typeof module!=='undefined')module.exports=speechJournal;

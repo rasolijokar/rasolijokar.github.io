@@ -60,7 +60,7 @@ function plot(x,kind){
    g.fillStyle='#191f39';g.fillRect(0,0,w,h);
    let values=Array.from({length:w},(_,i)=>pitch(frameAt(x,Math.floor(i*x.length/w))));
    for(let y of [40,96,152,208]){g.fillStyle='#334160';g.fillRect(0,y,w,1)}
-   g.fillStyle='#66dfd4';g.strokeStyle='#ff866c';g.lineWidth=3;g.beginPath();
+   g.fillStyle='#66dfd4';g.strokeStyle='#c8bfff';g.lineWidth=3;g.beginPath();
    values.forEach(({level,f},i)=>{
      let y=244-232*Math.max(0,Math.min(1,(level+75)/75));
      if(!i)g.moveTo(i,y);else g.lineTo(i,y);
@@ -70,7 +70,7 @@ function plot(x,kind){
  return c
 }
 window.plotFeatures=(g,w,h)=>{
- $('legend').textContent=['Coral = flagged window','0–8 kHz · Brighter = more energy','Mint 70–450 Hz · Coral −75 to 0 dBFS'][mode];
+ $('legend').textContent=['Coral = marked window','0–8 kHz · Brighter = more energy','Mint 70–450 Hz · Lavender −75 to 0 dBFS'][mode];
  if(!mode)return false;
  cache[mode]??=plot(samples,mode);
  const {start,dur}=viewport(), scale=cache[mode].width*16000/samples.length;

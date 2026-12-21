@@ -42,9 +42,9 @@ function contrast(r){
 function mapView(){
  const width=Math.max(1,rows.length);
  $('heat').innerHTML='<div class="matrix" style="--n:'+width+'"><span>Start time</span>'+rows.map((r,i)=>'<b>'+clock(i*3)+'</b>').join('')+names.map((n,k)=>'<span>'+n+'<small>Threshold '+cuts[k].toFixed(2)+'</small></span>'+rows.map((r,i)=>{
-   let v=r.p?.[k];if(v==null)return '<em>—</em>';
+   let v=r.p?.[k];if(v==null)return '<em>–</em>';
    let up=v>=cuts[k],tone=up?'hit':v>.48?'deep':'';
-   return '<button class="'+tone+'" style="--amount:'+Math.round(v*100)+'%" data-score="'+k+'" data-index="'+i+'" aria-pressed="'+(i===selected&&metric===k)+'" aria-label="'+n+' '+range(i)+' score '+v.toFixed(3)+(up?' flagged':' below threshold')+'">'+v.toFixed(2)+(up?' •':'')+'</button>'
+   return '<button class="'+tone+'" style="--amount:'+Math.round(v*100)+'%" data-score="'+k+'" data-index="'+i+'" aria-pressed="'+(i===selected&&metric===k)+'" aria-label="'+n+' '+range(i)+' score '+v.toFixed(3)+(up?' marked':' below threshold')+'">'+v.toFixed(2)+(up?' •':'')+'</button>'
  }).join('')).join('')+'</div>';
  let a=$('heat').querySelector('[aria-pressed=true]');
  if(a&&($('heat').clientWidth<$('heat').scrollWidth))$('heat').scrollLeft=Math.max(0,a.offsetLeft-$('heat').clientWidth*.55);
@@ -66,6 +66,8 @@ $('opinions').onchange=e=>{
 };
 $('keep').onclick=()=>$('export').click();
 window.refreshStudio=()=>{
+ const active=document.activeElement;
+ const focusKey=active?.matches('[data-score]')?'[data-index="'+active.dataset.index+'"][data-score="'+active.dataset.score+'"]':active?.matches('[data-word]')?'[data-word="'+active.dataset.word+'"]':active?.matches('[data-label]')?'[data-label="'+active.dataset.label+'"]':null;
  const r=rows[selected];$('contrast').hidden=!rows.length;$('scoreLab').hidden=!rows.length;
  $('zoom').disabled=!r||rows.length<2;
  if(!rows.length)return;
@@ -79,7 +81,7 @@ window.refreshStudio=()=>{
  $('review').hidden=!r;$('keep').disabled=busy;if(!r)return;
  $('reviewTime').textContent=range(selected)+' · Select a window above to change the recording segment.';
  $('opinions').innerHTML=names.map((n,k)=>'<label>'+n+'<select data-label="'+k+'">'+['','Present','Absent','Unsure'].map(x=>'<option value="'+x+'" '+(window.reviews[selected]?.[n]===x?'selected':'')+'>'+(x||'Unrated')+'</option>').join('')+'</select></label>').join('');
- progress()
+ progress();if(focusKey)document.querySelector(focusKey)?.focus({preventScroll:true})
 };
 $('csv').onclick=()=>{
  let csv=['start_s,end_s,event,score,threshold,flag,assisted_review'];
@@ -87,7 +89,7 @@ $('csv').onclick=()=>{
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv.join('\r\n')],{type:'text/csv'}));a.download='StutterPilot-review.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);$('save').close()
 };
 function report(){
- $('printReport').innerHTML='<h1>StutterPilot · Speech review</h1><p>V3 detector · '+(custom?'Local recording':'Synthetic sample')+' · '+rows.length+' complete three-second windows · '+(samples.length%48000/16000).toFixed(2)+' s unscored tail. Flags cover windows. No clinical severity measure.</p><p>Thresholds · '+names.map((n,k)=>n+' '+cuts[k]).join(' · ')+'</p>'+rows.map((r,i)=>'<article><h3>'+range(i)+' · '+(r.p?flags(r).join(', ')||'No flags':'Unscored')+'</h3><p>StutterPilot ASR · '+safe(r.pilot||'—')+'<br>Whisper Base · '+safe(r.text||'—')+'<br>Reference · '+safe(r.ref||'—')+'</p><p>'+names.map((n,k)=>n+' '+(r.p?.[k]?.toFixed(3)??'—')+' / '+(window.reviews[i]?.[n]||'unrated')).join(' · ')+'</p></article>').join('')+'<p>Scores / assisted human review · Research only · doi.org/10.5281/zenodo.25430483</p>'
+ $('printReport').innerHTML='<h1>StutterPilot · Speech review</h1><p>V3 detector · '+(custom?'Local recording':'Synthetic sample')+' · '+rows.length+' complete three-second windows · '+(samples.length%48000/16000).toFixed(2)+' s unscored tail. Marks cover whole windows.</p><p>Research prototype. Not a diagnosis, severity rating or measure of percent syllables stuttered.</p><p>Thresholds · '+names.map((n,k)=>n+' '+cuts[k]).join(' · ')+'</p>'+rows.map((r,i)=>'<article><h3>'+range(i)+' · '+(r.p?flags(r).join(', ')||'No marks':'Unscored')+'</h3><p>StutterPilot ASR · '+safe(r.pilot||'–')+'<br>Whisper Base · '+safe(r.text||'–')+'<br>Reference · '+safe(r.ref||'–')+'</p><p>'+names.map((n,k)=>n+' '+(r.p?.[k]?.toFixed(3)??'–')+' / '+(window.reviews[i]?.[n]||'unrated')).join(' · ')+'</p></article>').join('')+'<p>Scores / assisted human review · Research only · doi.org/10.5281/zenodo.25430483</p>'
 }
 $('pdf').onclick=()=>{$('save').close();report();window.print()};
 window.addEventListener('afterprint',()=>$('printReport').replaceChildren());

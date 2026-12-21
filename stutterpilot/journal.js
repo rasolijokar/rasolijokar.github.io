@@ -1,21 +1,35 @@
 'use strict';
 (()=>{
-const {situations,ratings,outcomes,supports,rate,clean,merge,stats}=speechJournal;
+const {order,wilson,pairRule,personal,sampling,situations,ratings,outcomes,supports,rate,clean,merge,stats}=speechJournal;
 const types=['Any of four · excludes interjection',...names];
 const options=labels=>labels.map((v,i)=>'<option value="'+i+'">'+v+'</option>').join('');
 const optional='<option value="">Skip this question</option>';
-$('situation').innerHTML=options(situations);
-$('trackContext').innerHTML='<option value="">All situations</option>'+options(situations);
+const ordered=order.map(i=>'<option value="'+i+'">'+situations[i]+'</option>').join('');
+$('situation').innerHTML=ordered;
+$('trackContext').innerHTML='<option value="">All situations</option>'+ordered;
 $('trackType').innerHTML=options(types);
 $('measure').innerHTML=Object.entries(ratings).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('');
 for(let key of Object.keys(ratings))$(key).innerHTML=optional+options(Array.from({length:11},(_,i)=>i));
 $('helped').innerHTML=optional+options(supports.map(([s])=>s));
 $('messageChoice').insertAdjacentHTML('beforeend',outcomes.map((s,i)=>'<label><input type="radio" name="message" value="'+i+'"><span>'+s+'</span></label>').join('')+'<label><input type="radio" name="message" value="" checked><span>Skip</span></label>');
-$('wish').innerHTML=options(supports.filter(x=>x[1]).map(x=>x[0]));
-$('nextWish').innerHTML=optional+$('wish').innerHTML;
+const templates=supports.map(([label,text],i)=>text?'<option value="'+i+'">'+label+'</option>':'').join('');
+$('wish').innerHTML=templates+'<option value="write">Write my own</option>';
+$('nextWish').innerHTML=optional+templates;
+const editor=$('customWords'),detector=$('showCounts');
+try{detector.checked=sessionStorage.getItem('sp.showCounts')==='yes'}catch{}
+detector.onchange=()=>{
+ try{sessionStorage.setItem('sp.showCounts',detector.checked?'yes':'no')}catch{}
+ render()
+};
 function updateWords(){
- $('words').textContent=supports[+$('wish').value][1];$('copied').textContent=''
+ const own=$('wish').value==='write';
+ $('ownMessage').hidden=!own;
+ const text=own?editor.value.trim():supports[+$('wish').value][1];
+ $('words').textContent=text;$('copied').textContent='';
+ $('charCount').textContent=editor.value.length+' / 200';
+ $('showWords').disabled=$('copyWords').disabled=!text;
 }
+editor.oninput=()=>{updateWords();changed();$('saveLog').disabled=toy||(!log.length&&!editor.value.trim())};
 $('wish').onchange=updateWords;updateWords();
 $('showWords').onclick=()=>{$('publicWords').textContent=$('words').textContent;$('showCard').showModal()};
 $('copyWords').onclick=async()=>{
@@ -29,8 +43,23 @@ const demo=[
  [11,0,12,[6,2,1,2,2,1],4,7,2,9,0,0]
 ].map(([d,c,n,counts,effort,perception,discomfort,satisfaction,message,support])=>clean({date:'2026-12-'+String(d).padStart(2,'0')+'T10:00',c,n,counts,effort,perception,discomfort,satisfaction,message,support,next:d===11?0:null}));
 let log=[],toy=false,pending=null,used=null,editing=null;
-const val=(x,suffix='')=>x==null?'—':x+suffix;
-const pct=x=>x==null?'—':x.toFixed(1)+'%';
+function snapshot(){return JSON.stringify([log,editor.value])}
+let saved=snapshot();
+function warn(e){e.preventDefault();e.returnValue=''}
+function changed(){
+ const dirty=saved!==snapshot();
+ window.removeEventListener('beforeunload',warn);
+ if(dirty)window.addEventListener('beforeunload',warn);
+ $('dirtyNote').hidden=!dirty||toy
+}
+function savedNow(){saved=snapshot();changed()}
+function interval(r,type,short=false){
+ if(!r.n)return '–';
+ const k=r.counts[type],limits=wilson(k,r.n).map(v=>v.toFixed(short?0:1));
+ return pct(rate(r,type))+' ('+k+'/'+r.n+', '+limits.join(' to ')+'%)'
+}
+const val=(x,suffix='')=>x==null?'–':x+suffix;
+const pct=x=>x==null?'–':x.toFixed(1)+'%';
 const stamp=r=>r.date.replace('T',' ');
 const sessionName=r=>stamp(r)+' · '+situations[r.c];
 const action=(i,label)=>'<button type="button" data-request="'+i+'">'+label+' ↑</button>';
@@ -48,15 +77,16 @@ function insight(records,summary){
 }
 function graph(records,type,key,summary){
  const label=ratings[key],{scored,avg,sd,averageRating,rated}=summary;
- const metrics=[['Check-ins',records.length],['Mean '+label.toLowerCase(),rated.length?averageRating.toFixed(1)+' / 10':'—'],['Audio entries',scored.length]];
+ const hasScores=detector.checked&&scored.length>0;
+ const metrics=[['Check-ins',records.length],['Mean '+label.toLowerCase(),rated.length?averageRating.toFixed(1)+' / 10':'–'],...(detector.checked?[['Audio entries',scored.length]]:[])];
  let chart='<div class="meters">'+metrics.map(([a,b])=>'<div>'+a+'<strong>'+b+'</strong></div>').join('')+'</div>';
- if(rated.length||scored.length){
-  chart+='<div class="row key"><b>● '+label+' (0–10) · '+rated.length+' rated</b>'+(scored.length?'<b>◆ Flagged windows (%) · '+scored.length+(scored.length===1?' recording':' recordings')+'</b>':'')+'</div>';
+ if(rated.length||hasScores){
+  chart+='<div class="row key"><b>● '+label+' (0–10) · '+rated.length+' rated</b>'+(hasScores?'<b>◆ Marked windows (%) · '+scored.length+(scored.length===1?' recording':' recordings')+'</b>':'')+'</div>';
   chart+='<div id="momentRail" class="scroll" tabindex="0" aria-label="Check-ins in time order"><div class="momentGrid" style="--sessions:'+records.length+'">'+records.map((r,i)=>{
-   let v=r[key],percent=rate(r,type);
-   return '<button type="button" data-moment="'+i+'" aria-label="Compare '+sessionName(r)+', '+label+' '+val(v)+(percent!=null?', flagged '+pct(percent):'')+'"><span class="value">'+val(v)+'</span><span class="sticks">'+(v!=null?'<i style="height:'+v*10+'%"></i>':'')+(percent!=null?'<em style="bottom:'+percent+'%"></em>':'')+'</span><span>'+r.date.slice(5,10)+'</span>'+(scored.length?'<small>'+pct(percent)+'</small>':'')+'</button>'
-  }).join('')+'</div></div><p class="meta">Each column is one check-in, in time order. A dash means no data. '+(scored.length?'Ratings and flags use different scales. ':'')+(records.length>1?'Select a column to compare it with another moment.':'')+'</p>';
-  if(scored.length)chart+='<p class="meta">Mean flagged rate '+pct(avg)+' · Within-person SD '+(sd===null?'unavailable for one recording':sd.toFixed(1)+' percentage points')+'. Only audio entries contribute to these two values.</p>'
+   let v=r[key],percent=hasScores?rate(r,type):null;
+   return '<button type="button" data-moment="'+i+'" aria-label="Compare '+sessionName(r)+', '+label+' '+val(v)+(percent!=null?', marked '+interval(r,type):'')+'"><span class="value">'+val(v)+'</span><span class="sticks">'+(v!=null?'<i style="height:'+v*10+'%"></i>':'')+(percent!=null?'<em style="bottom:'+percent+'%"></em>':'')+'</span><span>'+r.date.slice(5,10)+'</span>'+(hasScores?'<small>'+interval(r,type,true)+'</small>':'')+'</button>'
+  }).join('')+'</div></div><p class="meta">Each column is one check-in, in time order. A dash means no data. '+(hasScores?'Ratings and marks use different scales. Parentheses show counts and 95% Wilson intervals. These assume independent windows and exclude model error. Nearby windows may be related. ':'')+(records.length>1?'Select a column to compare it with another moment.':'')+'</p>';
+  if(hasScores)chart+='<p class="meta">Mean marked rate '+(scored.length===1?interval(scored[0],type):pct(avg))+' · Spread across recordings (detector) '+(sd===null?'unavailable for one recording':sd.toFixed(1)+' percentage points')+'. This spread is the sample standard deviation across audio entries. With few windows per recording, much of this spread can come from chance and model error rather than real change.</p>'
  }
  $('trends').innerHTML=chart;
  if($('momentRail'))$('momentRail').scrollLeft=$('momentRail').scrollWidth
@@ -72,10 +102,12 @@ function compare(records,type,key){
  function renderPair(){
    let pair=[records[+a.value],records[+b.value]];
    const [x,y]=pair;
-   const fields=[['Said what I wanted',r=>outcomes[r.message]??'—'],['What helped',r=>supports[r.support]?.[0]??'—'],['For next time',r=>supports[r.next]?.[0]??'—'],...Object.keys(ratings).filter(k=>pair.some(r=>r[k]!=null)).map(k=>[ratings[k],r=>val(r[k],'/10')])];
-   if(x.n||y.n)fields.push(['Flagged windows',r=>r.n?pct(rate(r,type))+' ('+r.counts[type]+'/'+r.n+')':'—']);
+   const fields=[['Said what I wanted',r=>outcomes[r.message]??'–'],['What helped',r=>supports[r.support]?.[0]??'–'],['For next time',r=>supports[r.next]?.[0]??'–'],...Object.keys(ratings).filter(k=>pair.some(r=>r[k]!=null)).map(k=>[ratings[k],r=>val(r[k],'/10')])];
+   if(detector.checked&&(x.n||y.n))fields.push(['Marked windows · 95% Wilson interval',r=>interval(r,type)]);
    let prompt='What would you want to keep or change next time?';
-   if(x.satisfaction!=null&&y.satisfaction!=null&&x.n&&y.n&&(rate(x,type)-rate(y,type))*(x.satisfaction-y.satisfaction)>0)prompt='You reported greater satisfaction in the recording with a higher share of flagged windows. What worked for you in that moment?';
+   const rule=detector.checked?pairRule(x,y,type):'';
+   if(rule==='overlap')prompt='The detector marked a different share of windows in these two recordings, but with this few windows the difference could be chance.';
+   else if(rule==='concordant')prompt='You reported greater satisfaction in the recording with a higher share of flagged windows. What worked for you in that moment?';
    else if(x.effort!=null&&y.effort!=null&&x.effort!==y.effort)prompt='One moment took more effort. Was there anything about the setting or the listener that you want to remember?';
    else if(x.support!=null&&y.support!=null&&x.support<7&&y.support<7&&x.support!==y.support)prompt='You marked different kinds of support. Is there one you would like to ask for again?';
    $('pairView').innerHTML=table(['Experience','A','B'],fields.map(([name,fn])=>[name,...pair.map(fn)]))+'<p class="pairPrompt">'+prompt+'</p>';
@@ -85,7 +117,7 @@ function compare(records,type,key){
  a.onchange=b.onchange=renderPair;renderPair();
  $('trends').querySelectorAll('[data-moment]').forEach(el=>el.onclick=()=>{
    if(el.dataset.moment===a.value)a.value=b.value;
-   b.value=el.dataset.moment;renderPair();box.scrollIntoView({block:'nearest'})
+   b.value=el.dataset.moment;renderPair();b.focus({preventScroll:true});box.scrollIntoView({block:'nearest'})
  })
 }
 $('nextPlan').onclick=$('insight').onclick=e=>{let btn=e.target.closest('[data-request]');if(!btn)return;
@@ -96,9 +128,10 @@ function render(){
  const summary=stats(records,type,key);
  $('toy').textContent=toy?'Return to my log':'View example';
  $('logTitle').textContent=toy?'Example · Fictional check-ins':'Your speaking journal';
- $('privacyNote').hidden=toy;$('quick').hidden=toy;$('saveLog').disabled=toy||!log.length;$('importLog').disabled=toy;
+ changed();editor.disabled=toy;$('privacyNote').hidden=toy;$('quick').hidden=toy;$('saveLog').disabled=toy||(!log.length&&!editor.value.trim());$('importLog').disabled=toy;
  $('summaryPrint').disabled=!records.length;
- $('eventFilter').hidden=!summary.scored.length;
+ const include=detector.checked&&summary.scored.length>0;
+ $('eventFilter').hidden=!include;$('trends').classList.toggle('withCounts',!!include);
  $('journal').replaceChildren();$('journalBody').hidden=!records.length;
  $('emptyJournal').hidden=!!records.length;
  $('logTools').querySelector('.filters').hidden=!(toy||log.length);
@@ -107,13 +140,13 @@ function render(){
    return
  }
  insight(records,summary);graph(records,type,key,summary);compare(records,type,key);
- const groups=situations.flatMap((name,i)=>{
+ const groups=order.flatMap(i=>{const name=situations[i];
    let g=records.filter(r=>r.c===i);if(!g.length)return [];
    let s=stats(g,type,key);
-   return [[name,g.length,s.reported.length?s.voiced.length+' / '+s.reported.length:'—',s.rated.length?s.averageRating.toFixed(1)+' ('+s.rated.length+')':'—',...(summary.scored.length?[pct(s.avg),...names.map((_,k)=>s.scored.length?s.scored.reduce((sum,r)=>sum+r.counts[k+1],0):'—')]:[])]]
+   return [[name,g.length,s.reported.length?s.voiced.length+' / '+s.reported.length:'–',s.rated.length?s.averageRating.toFixed(1)+' ('+s.rated.length+')':'–',...(include?[s.scored.length===1?interval(s.scored[0],type):pct(s.avg),...names.map((_,k)=>s.scored.length?s.scored.reduce((sum,r)=>sum+r.counts[k+1],0):'–')]:[])]]
  });
- $('journal').innerHTML=panel('Across situations',table(['Situation','Entries','Yes / answered',ratings[key]+' (n)',...(summary.scored.length?['Mean rate',...names]:[])],groups)+'<p class="meta">Each rating mean uses only answered entries. '+(summary.scored.length?'Event columns count flagged windows. An audio window can have multiple flags.':'')+'</p>')+
- panel('Check-in history',table(['Local time','Situation','Message','What helped','For next time',ratings[key],...(summary.scored.length?['Flagged / scored']:[]),''],records.map((r,i)=>[stamp(r),situations[r.c],outcomes[r.message]??'—',supports[r.support]?.[0]??'—',supports[r.next]?.[0]??'—',val(r[key]),...(summary.scored.length?[r.n?r.counts[type]+' / '+r.n:'—']:[]),toy?'Example':'<div class="row"><button data-edit-log="'+i+'">Edit</button><button data-remove="'+i+'">Remove</button></div>'])));
+ $('journal').innerHTML=panel('Across situations',table(['Situation','Entries','Yes / answered',ratings[key]+' (n)',...(include?['Mean rate',...names]:[])],groups)+'<p class="meta">Each rating mean uses only answered entries. '+(include?'Event columns count marked windows. A window can have multiple marks. Single recordings include a 95% Wilson interval.':'')+'</p>')+
+ panel('Check-in history',table(['Local time','Situation','Message','What helped','For next time',ratings[key],...(include?['Marked · 95% Wilson interval']:[]),''],records.map((r,i)=>[stamp(r),situations[r.c],outcomes[r.message]??'–',supports[r.support]?.[0]??'–',supports[r.next]?.[0]??'–',val(r[key]),...(include?[interval(r,type)]:[]),toy?'Example':'<div class="row"><button data-edit-log="'+i+'">Edit</button><button data-remove="'+i+'">Remove</button></div>'])));
  $('journal').querySelectorAll('[data-edit-log]').forEach(btn=>btn.onclick=()=>openForm(null,records[+btn.dataset.editLog]));
  $('journal').querySelectorAll('[data-remove]').forEach(btn=>btn.onclick=()=>{
   const r=records[+btn.dataset.remove];log.splice(log.indexOf(r),1);render();
@@ -131,7 +164,7 @@ function openForm(audioCounts=null,row=null){
  $('situation').value=row?.c??($('trackContext').value||0);
  for(const k of Object.keys(ratings))$(k).value=row?.[k]??'';
  $('entry').elements.namedItem('message').value=String(row?.message??'');$('helped').value=row?.support??'';$('nextWish').value=row?.next??'';
- $('logBox').showModal()
+ $('logBox').showModal();$('logBox').scrollTop=0
 }
 $('quick').onclick=()=>openForm();
 $('track').onclick=()=>{
@@ -160,18 +193,41 @@ $('toy').onclick=()=>{toy=!toy;$('trackContext').value='';$('importStatus').repl
 $('measure').onchange=$('trackContext').onchange=$('trackType').onchange=render;
 $('summaryPrint').onclick=()=>window.print();
 $('saveLog').onclick=()=>{
- let b=new Blob([JSON.stringify({format:'SP-log-v2',model:'v3',contexts:situations,types,sessions:log},null,2)],{type:'application/json'});
- let a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='StutterPilot_Log.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)
+ let b=new Blob([JSON.stringify({format:'SP-log-v2',model:'v3',contexts:situations,types,listenerMessage:editor.value,sessions:log},null,2)],{type:'application/json'});
+ let a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='StutterPilot_Log.json';a.click();savedNow();setTimeout(()=>URL.revokeObjectURL(a.href),1500)
 };
 $('importLog').onclick=()=>{$('readLog').value='';$('readLog').click()};
 $('readLog').onchange=async e=>{
  const f=e.target.files[0];if(!f)return;
  try{
-   if(f.size>300000)throw Error();
+   if(f.size>450000)throw Error();
    const file=JSON.parse(await f.text());
-   log=merge(log,file);toy=false;$('trackContext').value='';$('importStatus').textContent='Log merged. Identical rows are shown once.';render()
+   const message=personal(file),merged=merge(log,file);
+   if(editor.value&&message&&editor.value!==message){
+     $('importStatus').textContent='Your listener message differs. Export it first, then clear the message before importing.';return
+   }
+   const cleanImport=!log.length&&!editor.value;
+   log=merged;
+   if(message){editor.value=message;$('wish').value='write';updateWords()}
+   if(cleanImport)savedNow();
+   toy=false;$('trackContext').value='';$('importStatus').textContent='Log merged. Identical rows are shown once.';render()
  }catch{$('importStatus').textContent='Choose a valid StutterPilot log for this model. The combined limit is 500 entries.'}
 };
+function illustrate(){
+ const p=+$('assume').value/100,n=+$('windows').value,m=+$('recordings').value;
+ const d=sampling(p,n,m);
+ const text=(limits,k)=>limits.map(v=>(100*v/k).toFixed(1)+'%').join(' to ');
+ for(const id of ['assume','windows','recordings'])$(id+'Value').textContent=$(id).value+(id==='assume'?'%':'');
+ $('oneRange').textContent=text(d.one,n);
+ $('poolRange').textContent=text(d.pooled,n*m);
+ $('poolLabel').textContent=m+' × '+n+' windows pooled';
+ $('gap').textContent=d.gap+' / '+n+' windows ('+(100*d.gap/n).toFixed(1)+' percentage points)';
+ for(const [id,limits,k] of [['oneBar',d.one,n],['poolBar',d.pooled,n*m]]){
+  $(id).style.left=(100*limits[0]/k)+'%';$(id).style.width=100*(limits[1]-limits[0])/k+'%';
+ }
+}
+for(const id of ['assume','windows','recordings'])$(id).oninput=illustrate;
+illustrate();
 if(location.hash==='#tracker')window.addEventListener('load',()=>{if(location.hash==='#tracker'&&window.scrollY<160)window.scrollTo(0,0)},{once:true});
 render()
 })();

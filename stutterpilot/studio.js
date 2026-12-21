@@ -8,7 +8,7 @@ $('guide').innerHTML=names.map((n,i)=>'<p><b>'+n+'</b> '+notes[i]+'</p>').join('
 const clock=t=>[Math.floor(t/60),Math.floor(t%60)].map(x=>String(x).padStart(2,'0')).join(':'),range=i=>clock(i*3)+' – '+clock(i*3+3);
 const safe=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 let rows=[],samples=new Float32Array(),selected=0,reference=true,loop=false,userFile=null,worker=null,custom=false,busy=false,pending=null,editing=0,bl='',frames=0;
-function navigate(){let key=location.hash.slice(1);if(!['lab','results','audit','library','challenge','tracker','about','experiment'].includes(key))key='lab';
+function navigate(){let key=location.hash.slice(1);if(!['lab','results','audit','library','challenge','tracker','about','experiment','responsible','teach'].includes(key))key='lab';
 document.querySelectorAll('main>section').forEach(o=>o.hidden=o.id!==key);document.querySelectorAll('nav a').forEach(o=>{o.classList.toggle('active',o.hash==='#'+key);if(o.hash==='#'+key)o.setAttribute('aria-current','page');else o.removeAttribute('aria-current')});if(key!=='lab')audio.pause();else requestAnimationFrame(draw);scrollTo(0,0)}
 window.addEventListener('hashchange',navigate);navigate();
 function message(s){$('status').textContent=s;$('status').hidden=!s}
@@ -58,7 +58,7 @@ function compareText(r){
 }
 function show(){
  $('sampleNote').hidden=custom;
- const pairs=rows.map((r,i)=>['<button class="mono" data-go="'+i+'">'+range(i)+'</button>',safe(r.pilot||'')||'—',safe(r.text)||'—',r.ref?(r.edited?'Edited reference':'Sample script')+'<br>'+safe(r.ref):'Use the pencil to add a reference']);
+ const pairs=rows.map((r,i)=>['<button class="mono" data-go="'+i+'">'+range(i)+'</button>',safe(r.pilot||'')||'–',safe(r.text)||'–',r.ref?(r.edited?'Edited reference':'Sample script')+'<br>'+safe(r.ref):'Use the pencil to add a reference']);
  $('changes').innerHTML=rows.length?table(['Replay','StutterPilot ASR','Standard AI Transcript','Reference'],pairs):'<p>Drafts will appear here as the audio is processed.</p>';
  for(const [i,tr] of [...$('changes').querySelectorAll('tbody tr')].entries()){
     let r=rows[i];if(!r.ref)continue;
@@ -73,12 +73,12 @@ function show(){
  $('lines').innerHTML=rows.map((r,i)=>{
  let body=r.silent?'Near silence · review audio':(reference?r.pilot:r.text)||(busy?'Drafting…':'No draft text');
  let chips=flagChips(r);
- if(flags(r).length){count+=flags(r).length;events+='<button class="evt" data-win="'+i+'" data-go="'+i+'"><span class="mono">'+range(i)+'</span><span class="tag">'+chips+'</span>'+icon('play')+'</button>'}
+ if(flags(r).length){count++;events+='<button class="evt" data-win="'+i+'" data-go="'+i+'"><span class="mono">'+range(i)+'</span><span class="tag">'+chips+'</span>'+icon('play')+'</button>'}
  return '<div class="line" data-win="'+i+'"><button data-go="'+i+'"><span class="time">'+clock(i*3)+'</span><span>'+safe(body)+(chips&&reference?'<br>'+chips:'')+'</span></button>'+(reference?'<button class="icon" data-edit="'+i+'" aria-label="Edit text at '+clock(3*i)+'">'+icon('edit')+'</button>':'')+'</div>'
  }).join('');
  $('events').innerHTML=events||'<div class="empty">'+(rows.length?'No event scores crossed their thresholds. Listen for anything the model missed.':'Waiting for audio analysis.')+'</div>';
- $('count').textContent=count+(count===1?' flag':' flags');
- $('lineNote').innerHTML=reference?'Experimental StutterPilot ASR with independent V3 event flags. The pencil edits a separate reference. <a href="#audit">See model comparison</a>.':'Unadapted Whisper Base. Both systems may add or omit words. Compare with the audio and reference below.';
+ $('count').textContent=count+(count===1?' marked window':' marked windows');
+ $('lineNote').innerHTML=reference?'Experimental StutterPilot ASR with independent V3 window marks. The pencil edits a separate reference. <a href="#audit">See model comparison</a>.':'Unadapted Whisper Base. Both systems may add or omit words. Compare with the audio and reference below.';
  $('export').disabled=!rows.length||busy;detail()
 }
 function select(i){selected=i;detail()}
@@ -145,12 +145,12 @@ $('start').onclick=async()=>{
 $('export').onclick=()=>$('save').showModal();
 function download(json){
  let out=rows.map((r,i)=>({start_s:i*3,end_s:i*3+3,draft:r.text,stutterpilot_asr:r.pilot||'',reference:r.ref||null,edited:!!r.edited,assisted_review:window.reviews?.[i]||{},flags:flags(r),scores:r.p?Object.fromEntries(names.map((n,k)=>[n,r.p[k]])):null}));
- let t=json?JSON.stringify({model:'StutterPilot V3 detector + StutterPilot ASR pilot',draft_model:'Unadapted Whisper Base',sample:!custom,thresholds:cuts,labels:names,unscored_tail_seconds:samples.length%48000/16000,windows:out},null,2):'StutterPilot | Suggested events within 3 s intervals. Research use only.\n'+out.map((r,i)=>range(i)+'   '+r.flags.map(n=>'['+n+']').join(' ')+' '+'StutterPilot ASR: '+r.stutterpilot_asr+'\nStandard AI (Whisper Base): '+r.draft+'\nReference: '+(r.reference||'—')).join('\n\n');
+ let t=json?JSON.stringify({model:'StutterPilot V3 detector + StutterPilot ASR pilot',draft_model:'Unadapted Whisper Base',sample:!custom,thresholds:cuts,labels:names,unscored_tail_seconds:samples.length%48000/16000,windows:out},null,2):'StutterPilot | Suggested events within 3 s intervals. Research use only.\n'+out.map((r,i)=>range(i)+'   '+r.flags.map(n=>'['+n+']').join(' ')+' '+'StutterPilot ASR: '+r.stutterpilot_asr+'\nStandard AI (Whisper Base): '+r.draft+'\nReference: '+(r.reference||'–')).join('\n\n');
  let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:json?'application/json':'text/plain'}));a.download='StutterPilot.'+(json?'json':'txt');a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);$('save').close()
 }
 $('asText').onclick=()=>download(false);$('asJson').onclick=()=>download(true);
 const repo='https://github.com/rasolijokar/StutterPilot',number=x=>x.toFixed(3),scoreCI=x=>number(x[0])+' ['+number(x[1])+', '+number(x[2])+']';
-function table(t,r){return '<div class="scroll"><table><thead><tr>'+t.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+r.map(row=>'<tr>'+row.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'}
+function table(t,r){return '<div class="scroll" tabindex="0" role="region" aria-label="Scrollable results table"><table><thead><tr>'+t.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+r.map(row=>'<tr>'+row.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'}
 function tabs(id,labels){return '<div class="tabs" id="'+id+'">'+labels.map((x,i)=>'<button aria-pressed="'+(i===0)+'">'+x+'</button>').join('')+'</div>'}
 function switcher(id,fun){let bs=[...$(id).children];bs.forEach((b,i)=>b.onclick=()=>{bs.forEach(x=>x.setAttribute('aria-pressed',x===b));fun(i)});fun(0)}
 function panel(title,body){return '<div class="panel pad"><h2>'+title+'</h2>'+body+'</div>'}
@@ -165,12 +165,12 @@ function research(data){
  switcher('metric',i=>{
  let out=[];for(let k of ['repeat','filler']){
  let row=[k==='repeat'?'Word repetition':'Um / uh'];for(let name of ['base','small']){
- let d=data.asr[name].find(x=>x.kind===k&&x.endpoint===(i?'lost':'certain_deletion'));row.push(d.count+'% ['+(100*d.lo).toFixed(1)+', '+(100*d.hi).toFixed(1)+']')}out.push(row)}
+ let d=data.asr[name].find(x=>x.kind===k&&x.endpoint===(i?'lost':'certain_deletion'));row.push(Number((100*d.count/d.n).toFixed(1))+'% ['+(100*d.lo).toFixed(1)+', '+(100*d.hi).toFixed(1)+']')}out.push(row)}
  $('auditTable').innerHTML=table(['Target','Base · 95% CI','Small · 95% CI'],out);
  $('interpret').textContent=i?'The target repeated sequence was absent, or the draft contained neither “um” nor “uh”. Rewording and substitutions can also cause a mismatch.':'A conservative count. The pattern was missing and every minimum-edit alignment required deleting the filler or a complete copy of the repeated unit.'});
  window.dispatchEvent(new Event('auditReady'));let sys=data.detection;
- $('resultContent').innerHTML=panel('Primary analysis · Agreement by guest','<p>For each of 40 inferred guests with at least eight clips, we averaged the model’s calibrated score for a block, prolongation, sound repetition or word repetition. We compared it with the share of clips where a majority of listeners marked at least one of those events. Fillers alone did not count.</p>'+img('Figure_1_Primary','Primary scatter and Bland–Altman plot for 40 guests. ICC 0.65. The model averaged 4.0 percentage points below listeners.')+'<p>Prespecified ICC(A,1) was 0.653 (95% CI 0.469–0.796). Model estimates averaged 4.0 percentage points below listener rates. The limits of agreement ran from −26.9 to +18.8 points, so individual differences could be large.</p><p>In the <a href="Figure_1_Agreement.png">secondary analysis</a>, we counted clips above a fixed threshold. ICC(A,1) was 0.688 (95% CI 0.492–0.804).</p>')+
- panel('Which events were easiest to identify?',tabs('group',['Overall','Female','Male'])+'<p id="cohort"></p><div id="eventTable"></div><p class="meta">AP is average precision across thresholds. F1 balances precision and recall at the chosen cutoff. Brackets show 95% intervals from episode resampling. Groups use dataset metadata. Differences do not establish fairness or describe gender identity.</p>')+
+ $('mainFigure').innerHTML=panel('Primary analysis · Agreement by guest','<p>For each of 40 inferred guests with at least eight clips, we averaged the model’s calibrated score for a block, prolongation, sound repetition or word repetition. We compared it with the share of clips where a majority of listeners marked at least one of those events. Fillers alone did not count.</p>'+img('Figure_1_Primary','Primary scatter and Bland–Altman plot for 40 guests. ICC 0.65. The model averaged 4.0 percentage points below listeners.')+'<p>Prespecified ICC(A,1) was 0.653 (95% CI 0.469–0.796). Model estimates averaged 4.0 percentage points below listener rates. The limits of agreement ran from −26.9 to +18.8 points, so individual differences could be large.</p><p>In the <a href="Figure_1_Agreement.png">secondary analysis</a>, we counted clips above a fixed threshold. ICC(A,1) was 0.688 (95% CI 0.492–0.804).</p>');
+ $('resultContent').innerHTML=panel('Which events were easiest to identify?',tabs('group',['Overall','Female','Male'])+'<p id="cohort"></p><div id="eventTable"></div><p class="meta">AP is average precision across thresholds. F1 balances precision and recall at the chosen cutoff. Brackets show 95% intervals from episode resampling. Groups use dataset metadata. Differences do not establish fairness or describe gender identity.</p>')+
  panel('Detector comparison',table(['Model','Macro-F1 · 95% CI','Macro-AP · 95% CI'],Object.entries(sys).map(([k,g])=>[({'WavLM':'WavLM Base+ · layer mix','mfcc':'MFCC · logistic','wav2vec':'wav2vec 2.0 · limited probe'})[k]||k,scoreCI(g.all.events.macro.F1),scoreCI(g.all.events.macro.AP)]))+'<p>The frozen WavLM encoder used a learned weighted layer mix. The head trained on 4,202 clips across three seeds. Threshold selection used 295 development clips. MFCC used the same splits. The frozen wav2vec 2.0 probe used only 400 training and 120 development clips, so it is a lower-budget comparison.</p><p class="meta">The original detector was sealed before its test. MFCC and wav2vec comparisons were added later. The model missed 52 of 69 majority-positive block clips.</p>')+
  panel('How often did listeners agree?',tabs('vote',['Positive agreement','Overall agreement'])+'<div id="voteTable"></div><p>SEP provides three votes per label. We reconstruct expected agreement between a random pair of votes and between the model and one vote. Positive agreement focuses on shared detections. Overall agreement also counts shared absences.</p>')+
  panel('Scope of the evidence','<p>343 of 385 podcast episodes were recovered. Training, development and test partitions separate episodes, inferred guest identifiers and speaker clusters. Repeated voices can still slip through attribution errors. The study measures agreement with podcast annotations. It has no clinician-counted percentage of syllables stuttered.</p><p><a href="#library">View the technical report and reproducibility materials</a></p>');
@@ -180,7 +180,7 @@ function research(data){
 $('files').innerHTML=panel('Open the study',[
  ['StutterPilot in one minute','Hear the synthetic example and see the primary result and transcript comparison.','StutterPilot-60s.mp4','MP4'],
  ['Figure 1 · Primary agreement','Calibrated scores against listener rates with Bland–Altman limits.','Figure_1_Primary.png','PNG'],
- ['Listening guide and methods','Practice sources, masking, acoustic features and tracker definitions.','Lab_guide.pdf','PDF'],
+ ['Archived lab guide','Earlier research interface. Listening and journal controls have since changed.','Lab_guide.pdf','PDF'],
  ['Episode challenge','Aggregate scores and paired uncertainty for 300 clips from 100 additional episodes.','episode-check.json','JSON'],
  ['StutterPilot ASR pilot','Paired word errors, repetition and filler results, extra patterns and 95% intervals.','comparison.json','JSON'],
  ['Transcription model','Learned decoder weights, training and evaluation scripts, and reproducibility instructions.','StutterPilot_ASR.zip','ZIP'],
