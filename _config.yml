@@ -1,0 +1,10 @@
+# Pause the StutterPilot demo on Pages while preserving its source.
+exclude:
+  - stutterpilot
+  - node_modules/
+  - vendor/bundle/
+  - vendor/cache/
+  - vendor/gems/
+  - vendor/ruby/
+  - Gemfile
+  - Gemfile.lock
