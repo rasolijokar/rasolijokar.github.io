@@ -7,22 +7,72 @@
 <meta property="og:image" content="https://rasolijokar.github.io/stutterpilot/preview.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="StutterPilot speech analysis and the waveform of a synthetic English sample.">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://rasolijokar.github.io/stutterpilot/preview.png">
-<link rel="icon" href="logo.svg?v=61"><link rel="stylesheet" href="studio.css?v=61"><link rel="stylesheet" href="lab.css?v=61"><link rel="stylesheet" href="studio4.css?v=61"><link rel="stylesheet" href="journal.css?v=61"><link rel="stylesheet" href="refine.css?v=61"></head>
-<body><header><div class="bar"><a href="#lab" class="logo"><img src="logo.svg?v=61" alt="">StutterPilot</a>
-<nav aria-label="Explore StutterPilot"><a href="#lab">Studio</a><a href="#experiment">Captions</a><a href="#challenge">Listening</a><a href="#tracker">Variability</a><a href="#results">Validation</a><a href="#audit">ASR audit</a><a href="#library">Downloads</a><a href="#teach">Teach</a><a href="#responsible" aria-label="Responsible AI use"><span class="wideNav">Responsible AI</span><span class="narrowNav">AI use</span></a><a href="#about">About</a></nav>
+<link rel="icon" href="logo.svg?v=61"><link rel="stylesheet" href="studio.css?v=61"><link rel="stylesheet" href="lab.css?v=61"><link rel="stylesheet" href="studio4.css?v=61"><link rel="stylesheet" href="journal.css?v=61"><link rel="stylesheet" href="refine.css?v=61"><link rel="stylesheet" href="welcome.css?v=62"></head>
+<body><header><div class="bar"><a href="#home" class="logo" aria-label="StutterPilot home"><img src="logo.svg?v=61" alt="">StutterPilot</a>
+<nav aria-label="Main"><a href="#home">Home</a><a href="#lab">Analyze speech</a><a href="#tracker">Journal</a><a href="#results">Research</a></nav>
 <div class="row account"><button id="theme" aria-label="Toggle dark mode" title="Toggle dark mode">◐</button><a class="git" href="https://github.com/rasolijokar/StutterPilot" target="_blank" rel="noopener"><i data-i="code"></i>GitHub</a></div></div></header>
 <main>
-<section id="lab">
+<section id="home" aria-labelledby="welcome">
+  <div class="welcome">
+    <div class="pitch">
+      <h1 id="welcome">What does AI hear when you <em>stutter?</em></h1>
+      <p>StutterPilot highlights possible moments of stuttering in English speech. Play a clip and compare what you hear with two AI transcripts.</p>
+      <div class="homeActions"><a href="#lab" class="studioLink">Analyze speech <span aria-hidden="true">→</span></a><button id="homeWatch"><i data-i="play"></i>1-minute tour</button></div>
+      <p class="homeNote">Start with a sample, or use your own recording.</p>
+    </div>
+    <div class="audition" role="group" aria-label="Compare transcripts of a synthetic speech sample">
+      <div class="clipTop"><strong>Hear the difference</strong><span>Synthetic voice · 3 sec</span></div>
+      <div class="clipSound">
+        <button id="clipPlay" aria-label="Play example" disabled><i data-i="play"></i></button>
+        <div id="homeWave" aria-hidden="true"></div>
+      </div>
+      <div aria-live="polite" aria-atomic="true" id="clipReadout">
+        <div class="clipLabel">Standard transcript</div><p id="homePlain"></p>
+        <div class="clipLabel">StutterPilot transcript</div><p id="homePilot"></p>
+        <p id="homeFinding"></p>
+      </div>
+      <div id="clipTabs" role="group" aria-label="Choose an example">
+        <button aria-pressed="true">Repetition</button><button aria-pressed="false">Filler</button>
+      </div>
+      <div id="clipError" role="status"></div>
+    </div>
+  </div>
+  <div class="pathsHome">
+    <a href="#tracker">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="4" width="22" height="24" rx="4"/><path d="M10 4v24m5-16h7m-7 5h5"/></svg>
+      <h2>Keep a speaking journal <span>→</span></h2>
+      <p>How did speaking feel today? Compare everyday conversations over time, with or without audio.</p>
+    </a>
+    <a href="#challenge">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 21v-5a12 12 0 0124 0v5"/><rect x="4" y="16" width="6" height="11" rx="3"/><rect x="22" y="16" width="6" height="11" rx="3"/></svg>
+      <h2>Try a listening exercise <span>→</span></h2>
+      <p>Listen for repeated words and fillers in five short clips. Compare what you heard with the model’s choices.</p>
+    </a>
+    <a href="#results">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 4v23h24M11 21v-6m7 6V7m7 14V11"/></svg>
+      <h2>Explore the research <span>→</span></h2>
+      <p>See how the detector compared with human listeners on 668 English podcast clips. Find the code and results.</p>
+    </a>
+  </div>
+</section>
+<div id="researchLinks" class="localLinks" role="navigation" aria-label="Research and resources" hidden>
+  <a href="#results">Model validation</a><a href="#audit">Transcription study</a><a href="#library">Downloads &amp; citation</a><a href="#responsible">Responsible AI</a><a href="#about">About</a>
+</div>
+<div id="learnLinks" class="localLinks" role="navigation" aria-label="Learning activities" hidden>
+  <a href="#challenge">Listening exercise</a><a href="#experiment">Compare captions</a><a href="#teach">Teaching guide</a>
+</div>
+
+<section id="lab" hidden>
 <div class="stage"><div class="top intro"><div><h1>Speech Studio<span>.</span></h1>
-<p class="mission">Listen for disfluencies. See which words survive transcription.</p>
-<p class="byline">By <a href="https://rasolijokar.github.io/">Amir Hossein Rasoli Jokar</a></p>
+<p class="mission">Play the sample or choose your own English recording. Select a marked section to hear it again.</p>
+
 <div class="row touring"><button id="tourStart">Take a 3-step tour</button><button id="watch" class="watchLink"><i data-i="play"></i>Watch the 60-second demo</button></div>
 <p class="phoneTip">For analyzing your own audio, use a desktop browser. You can try the sample here.</p></div>
 <div class="row"><button id="sample" hidden>Load sample</button><button id="mic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-3 0h6"/></svg>Record</button><button id="pick" class="primary"><i data-i="upload"></i>Choose audio</button></div></div>
 <div class="panel player">
 <div class="row between"><div class="row"><div class="tile"><i data-i="wave"></i></div><div><h3 id="title">On the way to the station</h3><span class="meta" id="detail">Synthetic sample · English · 15 seconds</span></div></div>
 <div class="row"><button id="export" class="light"><i data-i="down"></i>Export</button></div></div>
-<div class="row between signalHead"><div class="tabs" id="views"><button aria-pressed="true">Waveform</button><button aria-pressed="false">Spectrogram</button><button aria-pressed="false">Pitch &amp; level</button></div><button id="zoom" aria-pressed="false">Zoom to selection</button><span id="legend"></span></div><div id="wavebox"><div id="wave" tabindex="0" aria-label="Seek through audio" role="slider" aria-valuemin="0" aria-valuemax="15" aria-valuenow="0"><canvas id="signal"></canvas><div id="needle"></div></div><div id="ticks"></div></div>
+<details id="viewsMore"><summary>Audio display options</summary><div class="row between signalHead"><div class="tabs" id="views"><button aria-pressed="true">Waveform</button><button aria-pressed="false">Spectrogram</button><button aria-pressed="false">Pitch &amp; level</button></div><button id="zoom" aria-pressed="false">Zoom to selection</button><span id="legend"></span></div></details><div id="wavebox"><div id="wave" tabindex="0" aria-label="Seek through audio" role="slider" aria-valuemin="0" aria-valuemax="15" aria-valuenow="0"><canvas id="signal"></canvas><div id="needle"></div></div><div id="ticks"></div></div>
 <audio id="audio" preload="auto"></audio>
 <div class="transport"><div class="row controls"><button id="back" aria-label="Previous window"><i data-i="prev"></i></button><button class="primary" id="play" aria-label="Play"><i data-i="play"></i></button><button id="next" aria-label="Next window"><i data-i="next"></i></button><span id="clock" class="mono">00:00 / 00:15</span></div>
 <div class="row"><button id="loop" aria-pressed="false" title="Loop selected window"><i data-i="loop"></i>Loop</button><select aria-label="Playback speed" id="speed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option selected value="1">1×</option><option value="1.25">1.25×</option></select></div></div>
@@ -30,30 +80,33 @@
 <div id="sampleNote"><strong>What to listen for</strong> · The detector marked “I, I” and “we could, we could” but missed both fillers (“um” and “uh”) in this synthetic clip. Synthetic voices differ from natural speech.<br><span class="meta">The sample uses saved predictions. A fresh analysis downloads about 668 MB of model weights on first use.</span></div>
 </div>
 </div>
-<div class="panel pad" id="contrast">
-<div class="row between"><div><div class="kicker">01 / Transcript comparison</div><h2>What does AI leave out?</h2></div><div class="row"><button id="prevClip" aria-label="Previous comparison">←</button><select id="jump" aria-label="Select window"></select><button id="nextClip" aria-label="Next comparison">→</button></div></div>
-<div id="duet"></div><div id="retained"></div>
-<p class="meta">A highlighted reference word has no exact match in that draft’s alignment. It could have been replaced or dropped. Counts show windows retaining at least one matching “um” or “uh” or repeated phrase of up to four words, among paired windows with that pattern. These are local text checks. <a href="#audit">Read the research audit ↗</a></p>
-<a href="#experiment" class="jumpLink">Try the same audio with two different captions →</a></div>
-<div class="panel pad" id="scoreLab"><div class="row between"><div><div class="kicker">02 / Detector · V3</div><h2>Which windows did the model mark?</h2></div><button id="near">Closest call</button></div>
-<p>Pick a score to hear its three-second window. Coral marks a score at or above the threshold. Darker teal indicates a higher score below it.</p><div id="heat"></div>
-<div id="margin" role="status"></div><p class="meta">The gap measures distance from a decision threshold. It does not measure confidence or clinical severity.</p>
-<details id="review"><summary>Review the five events by ear</summary><p id="reviewTime"></p><p class="meta">Model scores are visible. This is an assisted review. Choices remain separate from the model and are cleared when you change recordings or reload. Export to keep a copy.</p><div id="opinions"></div><div class="row between"><span id="progressNote"></span><button id="keep">Export review</button></div></details></div>
-<div class="row between tools"><div class="row"><button id="inspect" aria-expanded="false" aria-controls="sensitivity">Explore model sensitivity</button><button id="track">Add to tracker</button></div><span class="meta">English · 3 s windows · Research use only</span></div>
-<div id="sensitivity" class="panel pad" hidden>
-<div class="row between"><h2>Which sounds changed the score?</h2><select id="outcome" aria-label="Event to explain"></select></div>
-<p id="senseNote"></p><div id="blocks"></div><div class="row between"><button id="explain" class="primary">Run sensitivity check</button><span id="senseState" class="meta" role="status"></span></div>
-<p class="meta">We silence one 300 ms slice at a time, run the StutterPilot detector again, then subtract the new score from the original. Positive values mean the score fell when that slice was muted. Click a bar to hear the original slice. Artificial silence can change the whole prediction. These are sensitivity estimates, not event boundaries or causes.</p></div>
 <div class="split">
 <div class="panel"><div class="row between cardhead"><h2>Transcript</h2><div class="tabs"><button id="marked" aria-pressed="true">StutterPilot Analysis</button><button id="plain" aria-pressed="false">Standard AI Transcript</button></div></div>
 <div id="lines"></div>
 <div class="panelnote" id="lineNote"></div></div>
-<div class="panel"><div class="row between cardhead"><h2>Marked windows</h2><span class="count" id="count"></span></div>
+<div class="panel"><div class="row between cardhead"><h2>Flagged sections</h2><span class="count" id="count"></span></div>
 <div id="events"></div>
-<div class="row between scorehead"><h3>Window scores</h3><span id="range" class="mono"></span></div><div id="scores"></div>
-<div class="panelnote">The vertical line marks each decision threshold. Scores are model outputs, not probabilities of a diagnosis.</div>
+<details id="showScores"><summary>Model scores for this section</summary><div class="row between scorehead"><h3>Window scores</h3><span id="range" class="mono"></span></div><div id="scores"></div>
+<div class="panelnote">The vertical line marks each decision threshold. Scores are model outputs, not probabilities of a diagnosis.</div></details>
 </div></div>
+<div class="journalShortcut"><button id="track">Open speaking journal</button></div>
+<div class="panel pad" id="contrast">
+<div class="row between"><div><div class="kicker">Transcript comparison</div><h2>What does AI leave out?</h2></div><div class="row"><button id="prevClip" aria-label="Previous comparison">←</button><select id="jump" aria-label="Select window"></select><button id="nextClip" aria-label="Next comparison">→</button></div></div>
+<div id="duet"></div><div id="retained"></div>
+<p class="meta">A highlighted reference word has no exact match in that draft’s alignment. It could have been replaced or dropped. Counts show windows retaining at least one matching “um” or “uh” or repeated phrase of up to four words, among paired windows with that pattern. These are local text checks. <a href="#audit">Read the research audit ↗</a></p>
+<a href="#experiment" class="jumpLink">Try the same audio with two different captions →</a></div>
+<details id="advanced"><summary>Advanced analysis <span>Detector scores, manual review and transcript alignment</span></summary>
+<div class="panel pad" id="scoreLab"><div class="row between"><div><div class="kicker">Detector · V3</div><h2>Which windows did the model mark?</h2></div><button id="near">Closest call</button></div>
+<p>Pick a score to hear its three-second window. Coral marks a score at or above the threshold. Darker teal indicates a higher score below it.</p><div id="heat"></div>
+<div id="margin" role="status"></div><p class="meta">The gap measures distance from a decision threshold. It does not measure confidence or clinical severity.</p>
+<details id="review"><summary>Review the five events by ear</summary><p id="reviewTime"></p><p class="meta">Model scores are visible. This is an assisted review. Choices remain separate from the model and are cleared when you change recordings or reload. Export to keep a copy.</p><div id="opinions"></div><div class="row between"><span id="progressNote"></span><button id="keep">Export review</button></div></details></div>
+<div class="row between tools"><div class="row"><button id="inspect" aria-expanded="false" aria-controls="sensitivity">Explore model sensitivity</button></div><span class="meta">English · 3 s windows · Research use only</span></div>
+<div id="sensitivity" class="panel pad" hidden>
+<div class="row between"><h2>Which sounds changed the score?</h2><select id="outcome" aria-label="Event to explain"></select></div>
+<p id="senseNote"></p><div id="blocks"></div><div class="row between"><button id="explain" class="primary">Run sensitivity check</button><span id="senseState" class="meta" role="status"></span></div>
+<p class="meta">We silence one 300 ms slice at a time, run the StutterPilot detector again, then subtract the new score from the original. Positive values mean the score fell when that slice was muted. Click a bar to hear the original slice. Artificial silence can change the whole prediction. These are sensitivity estimates, not event boundaries or causes.</p></div>
 <div class="panel pad"><div class="row between"><h2>Full transcript alignment</h2><a href="#audit">Research audit ↗</a></div><div id="changes"></div><p class="meta">Highlighted words in the reference are missing from that draft’s alignment. A substitution can also cause a mismatch. Listen to the clip before deciding what was omitted.</p></div>
+</details>
 <details class="panel explain"><summary>How to read the annotations</summary><div class="desc">A mark applies to a full three-second window. It cannot locate a specific word or tell you how long a block lasted. You can select any transcript row to replay it. The StutterPilot V3 detector uses a learned mix of frozen WavLM layers. Our experimental transcription model adds a trained decoder adapter to Whisper Base. Standard AI Transcript uses the same recognizer without our adapter. Both can add or drop words. The sample reference is the synthetic script. The pencil edits a separate reference, leaving both drafts intact. <a href="#audit">See the paired comparison</a>.</div><div id="guide"></div></details>
 </section>
 <section id="challenge" hidden>
@@ -197,7 +250,10 @@
 <div class="panel pad" id="captionPanel"><div id="roundTitle" class="kicker"></div><div id="subtitle"></div><audio id="cueAudio" preload="none" controls src="sample.wav"></audio><div id="ratingBox"></div></div>
 <p class="meta">A self-reflection exercise. Familiarity, order and expectations can influence your answers. Individual responses cannot establish a causal effect.</p>
 <a class="jumpLink" href="#lab">← Return to Speech Studio</a></section>
-<footer><span>StutterPilot · Amir Hossein Rasoli Jokar</span><span>Research use only · No diagnosis or severity rating</span><a href="#library">Methods &amp; sources</a></footer>
+<footer>
+<div>StutterPilot · <a href="https://rasolijokar.github.io/">Amir Hossein Rasoli Jokar</a><br>Research use only · No diagnosis or severity rating</div>
+<div class="row"><a href="#about">About</a><a href="#teach">Teach</a><a href="#responsible">Responsible AI</a><a href="#library">Downloads &amp; citation</a></div>
+</footer>
 </main><div id="printReport"></div>
 <dialog id="tour" aria-labelledby="tourTitle"><form method="dialog"><button class="close" aria-label="Close tour">×</button></form><div id="tourBody" aria-live="polite"></div><div class="row"><button id="tourBack">Back</button><button class="primary" id="tourNext">Next</button><button id="tourGo">Explore this step</button></div></dialog>
 <dialog id="movie" aria-labelledby="movieTitle"><form method="dialog"><button class="close" aria-label="Close">×</button></form><h2 id="movieTitle">StutterPilot in one minute</h2>
@@ -226,4 +282,4 @@
 <p class="meta">This entry stays in this tab. Export your log before leaving.</p>
 </form></dialog>
 
-<script src="studio.js?v=61" defer></script><script src="sound.js?v=61" defer></script><script src="practice.js?v=61" defer></script><script src="journal-data.js?v=61" defer></script><script src="journal.js?v=61" defer></script><script defer src="compare.js?v=61"></script><script defer src="studio4.js?v=61"></script><script defer src="refine.js?v=61"></script></body></html>
+<script src="studio.js?v=62" defer></script><script src="sound.js?v=61" defer></script><script src="practice.js?v=61" defer></script><script src="journal-data.js?v=61" defer></script><script src="journal.js?v=61" defer></script><script defer src="compare.js?v=61"></script><script defer src="studio4.js?v=61"></script><script defer src="refine.js?v=62"></script><script defer src="welcome.js?v=62"></script></body></html>

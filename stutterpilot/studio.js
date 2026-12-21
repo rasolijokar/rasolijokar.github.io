@@ -8,8 +8,25 @@ $('guide').innerHTML=names.map((n,i)=>'<p><b>'+n+'</b> '+notes[i]+'</p>').join('
 const clock=t=>[Math.floor(t/60),Math.floor(t%60)].map(x=>String(x).padStart(2,'0')).join(':'),range=i=>clock(i*3)+' – '+clock(i*3+3);
 const safe=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 let rows=[],samples=new Float32Array(),selected=0,reference=true,loop=false,userFile=null,worker=null,custom=false,busy=false,pending=null,editing=0,bl='',frames=0;
-function navigate(){let key=location.hash.slice(1);if(!['lab','results','audit','library','challenge','tracker','about','experiment','responsible','teach'].includes(key))key='lab';
-document.querySelectorAll('main>section').forEach(o=>o.hidden=o.id!==key);document.querySelectorAll('nav a').forEach(o=>{o.classList.toggle('active',o.hash==='#'+key);if(o.hash==='#'+key)o.setAttribute('aria-current','page');else o.removeAttribute('aria-current')});if(key!=='lab')audio.pause();else requestAnimationFrame(draw);scrollTo(0,0)}
+function navigate(){
+ const target=location.hash.slice(1);
+ const key=Array.from(document.querySelectorAll('main>section')).some(el=>el.id===target)?target:'home';
+ document.querySelectorAll('main>section').forEach(el=>el.hidden=el.id!==key);
+ for(const id of ['researchLinks','learnLinks']){
+   const group=$(id);
+   group.hidden=![...group.querySelectorAll('a')].some(a=>a.hash==='#'+key);
+ }
+ document.querySelectorAll('header nav a,.localLinks a').forEach(a=>{
+   const exact=a.hash==='#'+key;
+   const parent=a.closest('header')&&a.hash==='#results'&&!$('researchLinks').hidden;
+   a.classList.toggle('active',!!(exact||parent));
+   if(exact)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
+ });
+ const title=$(key).querySelector('h1')?.textContent.trim().replace(/\.$/,'');
+ document.title=key==='home'?'StutterPilot · Stuttering detection and speech variability':title+' · StutterPilot';
+ if(key!=='lab')audio.pause();else requestAnimationFrame(draw);
+ scrollTo(0,0)
+}
 window.addEventListener('hashchange',navigate);navigate();
 function message(s){$('status').textContent=s;$('status').hidden=!s}
 const flags=r=>r.p?names.filter((n,k)=>r.p[k]>=cuts[k]):[];
@@ -57,7 +74,7 @@ function compareText(r){
  return s.join(' ')
 }
 function show(){
- $('sampleNote').hidden=custom;
+ $('sampleNote').hidden=custom;$('track').textContent=custom?'Add to journal':'Open example journal';
  const pairs=rows.map((r,i)=>['<button class="mono" data-go="'+i+'">'+range(i)+'</button>',safe(r.pilot||'')||'–',safe(r.text)||'–',r.ref?(r.edited?'Edited reference':'Sample script')+'<br>'+safe(r.ref):'Use the pencil to add a reference']);
  $('changes').innerHTML=rows.length?table(['Replay','StutterPilot ASR','Standard AI Transcript','Reference'],pairs):'<p>Drafts will appear here as the audio is processed.</p>';
  for(const [i,tr] of [...$('changes').querySelectorAll('tbody tr')].entries()){
@@ -106,13 +123,14 @@ document.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)ret
  if(b.dataset.edit!==undefined){audio.pause();editing=+b.dataset.edit;let r=rows[editing];$('refText').value=r.ref||r.pilot||r.text;$('edit').showModal()}});
 $('apply').onclick=()=>{rows[editing].ref=$('refText').value.trim();rows[editing].edited=true;$('edit').close();show()};
 window.addEventListener('resize',draw);
+const demoSource=Promise.all([fetch('sample.json').then(r=>r.json()),fetch('sample.wav').then(r=>r.arrayBuffer())]);
 async function demo(){
  if(worker){worker.terminate();worker=null}window.resetLab?.();window.clearReview?.();focused=false;$('zoom').setAttribute('aria-pressed','false');
  busy=false;custom=false;reference=true;loop=false;$('loop').setAttribute('aria-pressed','false');$('sample').hidden=true;
  $('title').textContent='On the way to the station';$('detail').textContent='Synthetic sample · English · 15 seconds';
  audio.pause();if(bl)URL.revokeObjectURL(bl);audio.src='sample.wav';
- let [json,buf]=await Promise.all([fetch('sample.json').then(r=>r.json()),fetch('sample.wav').then(r=>r.arrayBuffer())]);
- samples=Float32Array.from(new Int16Array(buf,44),x=>x/32768);rows=json;selected=0;message('');tick();show()
+ let [json,buf]=await demoSource;
+ samples=Float32Array.from(new Int16Array(buf,44),x=>x/32768);rows=json.map(r=>({...r}));selected=0;message('');tick();show()
 }
 demo().catch(()=>message('Reload to fetch the sample, or choose an audio file.'));$('sample').onclick=demo;
 $('pick').onclick=()=>{audio.pause();$('file').value='';choose(null);$('upload').showModal()};

@@ -13,7 +13,7 @@
  $('tourStart').onclick=()=>{audio.pause();step=0;show();$('tour').showModal()};
  $('tourNext').onclick=()=>{if(step<2){step++;show()}else $('tour').close()};
  $('tourBack').onclick=()=>{if(step>0){step--;show()}};
- $('tourGo').onclick=()=>{$('tour').close();let el=$(tour[step][2]);el.scrollIntoView({block:'center'});el.focus({preventScroll:true})};
+ $('tourGo').onclick=()=>{$('tour').close();let el=$(tour[step][2]);if(el.closest('#advanced'))$('advanced').open=true;el.scrollIntoView({block:'center'});el.focus({preventScroll:true})};
  document.querySelectorAll('dialog').forEach(d=>{
   const h=d.querySelector('h2');
   if(h&&!d.hasAttribute('aria-labelledby')){h.id=h.id||d.id+'Name';d.setAttribute('aria-labelledby',h.id)}
